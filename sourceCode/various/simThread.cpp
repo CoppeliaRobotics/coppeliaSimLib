@@ -152,18 +152,7 @@ void CSimThread::_executeSimulationThreadCommand(SSimulationThreadCommand cmd)
     {
         std::string v = CSimFlavor::getStringVal(19);
         if (v.size() > 0)
-        {
-            if (v[v.size() - 1] != ' ')
-                App::logMsg(sim_verbosity_errors, v.c_str());
-            else
-            {
-                App::logMsg(sim_verbosity_errors, v.c_str());
-#ifdef SIM_WITH_GUI
-                if (GuiApp::canShowDialogs())
-                    GuiApp::uiThread->messageBox_critical(GuiApp::mainWindow, CSimFlavor::getStringVal(20).c_str(), v.c_str(), VMESSAGEBOX_OKELI, VMESSAGEBOX_REPLY_OK);
-#endif
-            }
-        }
+            App::logMsg(sim_verbosity_errors, v.c_str());
         App::appendSimulationThreadCommand(cmd, double(CSimFlavor::getIntVal(4)));
     }
 

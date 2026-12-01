@@ -62,7 +62,7 @@ bool CHelpMenu::processCommand(int commandID)
 
         if (((SIM_PROGRAM_REVISION_NB % 2) > 0) || (!GuiApp::isOnline()))
         {
-            std::string tmp(App::folders->getResourcesPath() + "/manual/index.html");
+            std::string tmp(App::folders->getResourcesPath() + "/manual/html/index.html");
             App::logMsg(sim_verbosity_msgs, "Opening the locally stored user manual...");
             VVarious::openOfflineUrl(tmp.c_str());
         }
