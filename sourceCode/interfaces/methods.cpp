@@ -15,6 +15,7 @@
 #include <sceneObjectOperations.h>
 #include <simFlavor.h>
 #include <imgLoaderSaver.h>
+#include <fstream>
 #include <boost/algorithm/string.hpp>
 #ifdef SIM_WITH_GUI
 #include <guiApp.h>
@@ -233,6 +234,8 @@ std::string callMethod(int targetObj, const char* method, CScript* currentScript
         funcTable["copyObjects"] = _method_copyObjects;
         funcTable["cutObjects"] = _method_cutObjects;
         funcTable["pasteObjects"] = _method_pasteObjects;
+        funcTable["getPropertyDocumentation"] = _method_getPropertyDocumentation;
+        funcTable["getMethodDocumentation"] = _method_getMethodDocumentation;
     }
 
     std::string retVal("__notFound__");
@@ -9607,3 +9610,124 @@ std::string _method_pasteObjects(int targetObj, CScript* currentScript, const CI
         errMsg = SIM_ERROR_INVALID_TARGET;
     return errMsg;
 }
+
+std::string _method_getPropertyDocumentation(int targetObj, CScript* currentScript, const CInterfaceStack* inStack, CInterfaceStack* outStack)
+{
+    std::string errMsg;
+    if (checkInputArguments(inStack, &errMsg, {arg_string, arg_optional | arg_map}))
+    {
+        std::string pName = fetchText(inStack, 0);
+        bool noError = false;
+        withOptionalMap(inStack, 1, errMsg, [&](CInterfaceStackTable* map, std::string& err)
+        {
+            // map->fetchBoolFromKey("noError", noError, &err);
+        });
+        if (errMsg.size() == 0)
+        {
+            std::string file = App::folders->getResourcesPath() + "/manual/docs/sim-2/property_";
+            int index = 0;
+            std::string appartenance;
+            if (sim_propertyret_ok == App::getPropertyName_t(targetObj, index, pName, appartenance, 0))
+            {
+                int info = 0;
+                std::string infoTxt;
+                if (sim_propertytype_method != App::getPropertyInfo_t(targetObj, pName.c_str(), info, infoTxt))
+                {
+                    file += appartenance + "_";
+                    std::replace(pName.begin(), pName.end(), '.', '_');
+                    std::replace(pName.begin(), pName.end(), ':', '_');
+                    file += pName + ".md";
+                    if (VFile::doesFileExist(file.c_str()))
+                    {
+                        std::string content;
+                        std::ifstream f(file.c_str(), std::ios::in);
+                        if (f.is_open())
+                        {
+                            f.seekg(0, std::ios::end);
+                            const std::streamoff sz = f.tellg();
+                            f.seekg(0, std::ios::beg);
+                            if (sz > 0)
+                            {
+                                content.resize(static_cast<size_t>(sz));
+                                f.read(&content[0], sz);
+                                content.resize(static_cast<size_t>(f.gcount())); // in case the file shrank
+                            }
+                            f.close();
+                            outStack->pushTextOntoStack(content.c_str());
+                        }
+                        else
+                            errMsg = "file could not be read.";
+                    }
+                    else
+                        errMsg = SIM_ERROR_FILE_NOT_FOUND;
+                }
+                else
+                    errMsg = SIM_ERROR_PROPERTY_TYPE_MISMATCH;
+            }
+            else
+                errMsg = SIM_ERROR_UNKNOWN_PROPERTY;
+        }
+    }
+    return errMsg;
+}
+
+std::string _method_getMethodDocumentation(int targetObj, CScript* currentScript, const CInterfaceStack* inStack, CInterfaceStack* outStack)
+{
+    std::string errMsg;
+    if (checkInputArguments(inStack, &errMsg, {arg_string, arg_optional | arg_map}))
+    {
+        std::string pName = fetchText(inStack, 0);
+        bool noError = false;
+        withOptionalMap(inStack, 1, errMsg, [&](CInterfaceStackTable* map, std::string& err)
+        {
+            // map->fetchBoolFromKey("noError", noError, &err);
+        });
+        if (errMsg.size() == 0)
+        {
+            std::string file = App::folders->getResourcesPath() + "/manual/docs/sim-2/";
+            int index = 0;
+            std::string appartenance;
+            if (sim_propertyret_ok == App::getPropertyName_t(targetObj, index, pName, appartenance, 0))
+            {
+                int info = 0;
+                std::string infoTxt;
+                if (sim_propertytype_method == App::getPropertyInfo_t(targetObj, pName.c_str(), info, infoTxt))
+                {
+                    file += appartenance + "_";
+                    std::replace(pName.begin(), pName.end(), '.', '_');
+                    std::replace(pName.begin(), pName.end(), ':', '_');
+                    file += pName + ".md";
+                    if (VFile::doesFileExist(file.c_str()))
+                    {
+                        std::string content;
+                        std::ifstream f(file.c_str(), std::ios::in);
+                        if (f.is_open())
+                        {
+                            f.seekg(0, std::ios::end);
+                            const std::streamoff sz = f.tellg();
+                            f.seekg(0, std::ios::beg);
+                            if (sz > 0)
+                            {
+                                content.resize(static_cast<size_t>(sz));
+                                f.read(&content[0], sz);
+                                content.resize(static_cast<size_t>(f.gcount())); // in case the file shrank
+                            }
+                            f.close();
+                            outStack->pushTextOntoStack(content.c_str());
+                        }
+                        else
+                            errMsg = "file could not be read.";
+                    }
+                    else
+                        errMsg = SIM_ERROR_FILE_NOT_FOUND;
+                }
+                else
+                    errMsg = SIM_ERROR_PROPERTY_TYPE_MISMATCH;
+            }
+            else
+                errMsg = SIM_ERROR_UNKNOWN_PROPERTY;
+        }
+    }
+    return errMsg;
+}
+
