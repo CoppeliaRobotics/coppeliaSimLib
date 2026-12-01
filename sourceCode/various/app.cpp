@@ -248,6 +248,10 @@ bool App::isTargetVersion(const char* XYYZZRRF)
 
 void App::init(const char* appDir, int)
 {
+    std::string req = "General requirements:\n";
+    req += SIM_REQUIREMENTS;
+    req += "\n";
+    logMsg(sim_verbosity_loadinfos | sim_verbosity_onlyterminal, req.c_str());
     _appStorage = new CPersistentDataContainer("appStorage.dat");
     instancesList = new InstancesList();
 
