@@ -397,6 +397,23 @@ void App::init(const char* appDir, int)
 #endif
     scenes->enableEvents();
     pushGenesisEvents();
+
+    int index = 0;
+    while (true)
+    {
+        std::string msg = userSettings->fetchStartupErrors(index++);
+        if (msg.empty())
+            break;
+        logMsg(sim_verbosity_errors, msg.c_str());
+    }
+    index = 0;
+    while (true)
+    {
+        std::string msg = userSettings->fetchStartupWarnings(index++);
+        if (msg.empty())
+            break;
+        logMsg(sim_verbosity_warnings, msg.c_str());
+    }
 }
 
 void App::cleanup()

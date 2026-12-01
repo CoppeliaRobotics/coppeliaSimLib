@@ -27,6 +27,9 @@ class CUserSettings
     int getNextFreeServerPortToUse();
     void setNextFreeServerPortToUse(int p);
 
+    std::string fetchStartupWarnings(int index);
+    std::string fetchStartupErrors(int index);
+
     std::string _overrideConsoleVerbosity;
     std::string _overrideStatusbarVerbosity;
     std::string _consoleLogFilter;
@@ -171,4 +174,6 @@ class CUserSettings
     int _idleFps_session;
     int _nextfreeServerPortToUse;
     int _abortScriptExecutionButton;
+    std::string _startupWarnings;
+    std::string _startupErrors;
 };

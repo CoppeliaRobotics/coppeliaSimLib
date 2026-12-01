@@ -6,6 +6,7 @@
 #include <vVarious.h>
 #include <app.h>
 #include <simFlavor.h>
+#include <utils.h>
 #ifdef SIM_WITH_GUI
 #include <vDialog.h>
 #include <guiApp.h>
@@ -468,6 +469,16 @@ void CUserSettings::setNextFreeServerPortToUse(int p)
     _nextfreeServerPortToUse = p;
 }
 
+std::string CUserSettings::fetchStartupWarnings(int index)
+{
+    return utils::getWordFromIndex(_startupWarnings.c_str(), ";\n", index, true);
+}
+
+std::string CUserSettings::fetchStartupErrors(int index)
+{
+    return utils::getWordFromIndex(_startupErrors.c_str(), ";\n", index, true);
+}
+
 void CUserSettings::_setIntVector3(int v[3], int a, int b, int c)
 {
     v[0] = a;
@@ -760,12 +771,18 @@ void CUserSettings::loadUserSettings()
         if (l >= sim_verbosity_none)
         {
             App::setConsoleVerbosity(l);
-            App::logMsg(sim_verbosity_warnings, "console verbosity overridden to '%s' via usrset.txt.",
-                        _overrideConsoleVerbosity.c_str());
+            if (!_startupWarnings.empty())
+                _startupWarnings += ";\n";
+            _startupWarnings += "console verbosity overridden (in usrset.txt): ";
+            _startupWarnings += _overrideConsoleVerbosity;
         }
         else
-            App::logMsg(sim_verbosity_errors, "unrecognized verbosity value in usrset.txt: %s.",
-                        _overrideConsoleVerbosity.c_str());
+        {
+            if (!_startupErrors.empty())
+                _startupErrors += ";\n";
+            _startupErrors += "unrecognized console verbosity value (in usrset.txt): ";
+            _startupErrors += _overrideConsoleVerbosity;
+        }
     }
     c.getString(_USR_STATUSBAR_VERBOSITY, _overrideStatusbarVerbosity);
     if (_overrideStatusbarVerbosity.compare("default") != 0)
@@ -774,12 +791,18 @@ void CUserSettings::loadUserSettings()
         if (l >= sim_verbosity_none)
         {
             App::setStatusbarVerbosity(l);
-            App::logMsg(sim_verbosity_warnings, "statusbar verbosity overridden to '%s' via usrset.txt.",
-                        _overrideStatusbarVerbosity.c_str());
+            if (!_startupWarnings.empty())
+                _startupWarnings += ";\n";
+            _startupWarnings += "statusbar verbosity overridden (in usrset.txt): ";
+            _startupWarnings += _overrideStatusbarVerbosity;
         }
         else
-            App::logMsg(sim_verbosity_errors, "unrecognized verbosity value in usrset.txt: %s.",
-                        _overrideStatusbarVerbosity.c_str());
+        {
+            if (!_startupErrors.empty())
+                _startupErrors += ";\n";
+            _startupErrors += "unrecognized status bar verbosity value (in usrset.txt): ";
+            _startupErrors += _overrideStatusbarVerbosity;
+        }
     }
     c.getString(_USR_LOG_FILTER, _consoleLogFilter);
     App::setConsoleLogFilter(_consoleLogFilter.c_str());
@@ -791,12 +814,18 @@ void CUserSettings::loadUserSettings()
         if (l >= sim_verbosity_none)
         {
             App::setDlgVerbosity(l);
-            App::logMsg(sim_verbosity_warnings, "dialog verbosity overridden to '%s' via usrset.txt.",
-                        _overrideDialogVerbosity.c_str());
+            if (!_startupWarnings.empty())
+                _startupWarnings += ";\n";
+            _startupWarnings += "dialog verbosity overridden (in usrset.txt): ";
+            _startupWarnings += _overrideDialogVerbosity;
         }
         else
-            App::logMsg(sim_verbosity_errors, "unrecognized verbosity value in usrset.txt: %s.",
-                        _overrideDialogVerbosity.c_str());
+        {
+            if (!_startupErrors.empty())
+                _startupErrors += ";\n";
+            _startupErrors += "unrecognized dialog verbosity value (in usrset.txt): ";
+            _startupErrors += _overrideDialogVerbosity;
+        }
     }
     c.getBoolean(_USR_TIMESTAMP, timeStamp);
     c.getBoolean(_USR_UNDECORATED_STATUSBAR_MSGS, undecoratedStatusbarMessages);
@@ -988,6 +1017,11 @@ void CUserSettings::loadUserSettings()
     {
         has_defaultPythonPath = true;
         defaultPythonPath = stmp;
+        std::string txt = "default Python path overridden (in usrset.txt): ";
+        txt += stmp;
+        if (!_startupWarnings.empty())
+            _startupWarnings += ";\n";
+        _startupWarnings += txt;
     }
     if (!defaultPythonPath.empty())
         App::setAppNamedParam((std::string("settings.") + _USR_DEFAULPATHS_PYTHON).c_str(), defaultPythonPath.c_str());
@@ -1004,6 +1038,11 @@ void CUserSettings::loadUserSettings()
     {
         has_defaultPython = true;
         defaultPython = stmp;
+        std::string txt = "default Python interpreter overridden (in usrset.txt): ";
+        txt += stmp;
+        if (!_startupWarnings.empty())
+            _startupWarnings += ";\n";
+        _startupWarnings += txt;
     }
     else
     { // backw. compatibility:
