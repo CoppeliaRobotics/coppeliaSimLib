@@ -2471,7 +2471,7 @@ int App::getStringProperty_t(int64_t target, const char* ppName, std::string& pS
                     pState = "";
                 retVal = sim_propertyret_ok;
             }
-            else if (strcmp(pName, prop(PropApp::machineId).name) == 0)
+            else if (strcmp(pName, prop(PropApp::machineUUID).name) == 0)
             {
                 pState = CSimFlavor::getStringVal_int(0, sim_stringparam_machine_id);
                 retVal = sim_propertyret_ok;
@@ -2671,24 +2671,9 @@ int App::getStringProperty_t(int64_t target, const char* ppName, std::string& pS
                 pState = CSimFlavor::getStringVal(26);
                 retVal = sim_propertyret_ok;
             }
-            else if (strcmp(pName, prop(PropApp::machineID0).name) == 0)
+            else if (strcmp(pName, prop(PropApp::machineUUID).name) == 0)
             {
                 pState = CSimFlavor::getStringVal(27);
-                retVal = sim_propertyret_ok;
-            }
-            else if (strcmp(pName, prop(PropApp::machineID1).name) == 0)
-            {
-                pState = CSimFlavor::getStringVal(28);
-                retVal = sim_propertyret_ok;
-            }
-            else if (strcmp(pName, prop(PropApp::machineID2).name) == 0)
-            {
-                pState = CSimFlavor::getStringVal(29);
-                retVal = sim_propertyret_ok;
-            }
-            else if (strcmp(pName, prop(PropApp::machineID3).name) == 0)
-            {
-                pState = CSimFlavor::getStringVal(30);
                 retVal = sim_propertyret_ok;
             }
             else if (strcmp(pName, prop(PropApp::randomString).name) == 0)
@@ -4525,10 +4510,7 @@ void App::pushGenesisEvents()
             ev->appendKeyText(prop(PropApp::machineSerial).name, CSimFlavor::getStringVal(24).c_str());
             ev->appendKeyText(prop(PropApp::dongleID).name, CSimFlavor::getStringVal(25).c_str());
             ev->appendKeyText(prop(PropApp::machineIDX).name, CSimFlavor::getStringVal(26).c_str());
-            ev->appendKeyText(prop(PropApp::machineID0).name, CSimFlavor::getStringVal(27).c_str());
-            ev->appendKeyText(prop(PropApp::machineID1).name, CSimFlavor::getStringVal(28).c_str());
-            ev->appendKeyText(prop(PropApp::machineID2).name, CSimFlavor::getStringVal(29).c_str());
-            ev->appendKeyText(prop(PropApp::machineID3).name, CSimFlavor::getStringVal(30).c_str());
+            ev->appendKeyText(prop(PropApp::machineUUID).name, CSimFlavor::getStringVal(27).c_str());
         }
 #ifdef SIM_WITH_GUI
         ev->appendKeyBool(prop(PropApp::browserEnabled).name, GuiApp::getBrowserEnabled());

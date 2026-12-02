@@ -711,19 +711,9 @@ void CUserSettings::saveUserSettings(bool outputMsgs /*=true*/)
 
         c.addRandomLine("// License");
         c.addRandomLine("// =================================================");
-#ifdef IS_LITE
-        license_lite = license;
-#endif
-#ifdef IS_EDU
-        license_edu = license;
-#endif
-#ifdef IS_PRO
-        license_pro = license;
-#endif
         c.addString(_USR_LICENSE_LITE, license_lite, "");
         c.addString(_USR_LICENSE_EDU, license_edu, "");
         c.addString(_USR_LICENSE_PRO, license_pro, "");
-        // only for backcompatibility      c.addString(_USR_LICENSE, license, "");
         if (licenseEndpoint.size() > 0)
             c.addString(_USR_LICENSE_ENDPOINT, licenseEndpoint, "");
         if (keepDongleOpen)
@@ -1076,17 +1066,17 @@ void CUserSettings::loadUserSettings()
     c.getString(_USR_LICENSE_PRO, license_pro);
     c.getString(_USR_LICENSE, license);
 #ifdef IS_LITE
-    if (license_lite != "")
+    if (!license_lite.empty())
         license = license_lite;
     license_lite = license;
 #endif
 #ifdef IS_EDU
-    if (license_edu != "")
+    if (!license_edu.empty())
         license = license_edu;
     license_edu = license;
 #endif
 #ifdef IS_PRO
-    if (license_pro != "")
+    if (!license_pro.empty())
         license = license_pro;
     license_pro = license;
 #endif
