@@ -2307,25 +2307,7 @@ int App::setStringProperty_t(int64_t target, const char* ppName, const std::stri
         }
         if (retVal == sim_propertyret_unknownproperty)
         {
-            if (strcmp(pName, prop(PropApp::sceneDir).name) == 0)
-            {
-                if (folders != nullptr)
-                    folders->setScenesPath(pState.c_str());
-                retVal = sim_propertyret_ok;
-            }
-            else if (strcmp(pName, prop(PropApp::modelDir).name) == 0)
-            {
-                if (folders != nullptr)
-                    folders->setModelsPath(pState.c_str());
-                retVal = sim_propertyret_ok;
-            }
-            else if (strcmp(pName, prop(PropApp::importExportDir).name) == 0)
-            {
-                if (folders != nullptr)
-                    folders->setImportExportPath(pState.c_str());
-                retVal = sim_propertyret_ok;
-            }
-            else if (strcmp(pName, prop(PropApp::consoleVerbosityStr).name) == 0)
+            if (strcmp(pName, prop(PropApp::consoleVerbosityStr).name) == 0)
             {
                 setStringVerbosity(0, pState.c_str());
                 retVal = sim_propertyret_ok;
@@ -2556,7 +2538,7 @@ int App::getStringProperty_t(int64_t target, const char* ppName, std::string& pS
             else if (strcmp(pName, prop(PropApp::sceneDir).name) == 0)
             {
                 if (folders != nullptr)
-                    pState = folders->getScenesPath();
+                    pState = folders->getScenesDefaultPath();
                 else
                     pState = "";
                 retVal = sim_propertyret_ok;
@@ -2564,7 +2546,7 @@ int App::getStringProperty_t(int64_t target, const char* ppName, std::string& pS
             else if (strcmp(pName, prop(PropApp::modelDir).name) == 0)
             {
                 if (folders != nullptr)
-                    pState = folders->getModelsPath();
+                    pState = folders->getModelsDefaultPath();
                 else
                     pState = "";
                 retVal = sim_propertyret_ok;
@@ -2572,7 +2554,7 @@ int App::getStringProperty_t(int64_t target, const char* ppName, std::string& pS
             else if (strcmp(pName, prop(PropApp::importExportDir).name) == 0)
             {
                 if (folders != nullptr)
-                    pState = folders->getImportExportPath();
+                    pState = folders->getImportExportDefaultPath();
                 else
                     pState = "";
                 retVal = sim_propertyret_ok;
@@ -4486,9 +4468,9 @@ void App::pushGenesisEvents()
             ev->appendKeyText(prop(PropApp::systemDir).name, folders->getSystemPath().c_str());
             ev->appendKeyText(prop(PropApp::resourceDir).name, folders->getResourcesPath().c_str());
             ev->appendKeyText(prop(PropApp::addOnDir).name, folders->getAddOnPath().c_str());
-            ev->appendKeyText(prop(PropApp::sceneDir).name, folders->getScenesPath().c_str());
-            ev->appendKeyText(prop(PropApp::modelDir).name, folders->getModelsPath().c_str());
-            ev->appendKeyText(prop(PropApp::importExportDir).name, folders->getImportExportPath().c_str());
+            ev->appendKeyText(prop(PropApp::sceneDir).name, folders->getScenesDefaultPath().c_str());
+            ev->appendKeyText(prop(PropApp::modelDir).name, folders->getModelsDefaultPath().c_str());
+            ev->appendKeyText(prop(PropApp::importExportDir).name, folders->getImportExportDefaultPath().c_str());
         }
 
         scenes->customAppData_volatile.appendEventData(nullptr, ev);

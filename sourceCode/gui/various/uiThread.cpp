@@ -85,8 +85,12 @@ void CUiThread::__executeCommandViaUiThread(SUIThreadCommand* cmdIn, SUIThreadCo
 
     if (cmdIn->cmdId == UDC_UITHREADCMD)
     {
-        if (GuiApp::canShowDialogs())
-            CSimFlavor::getStringVal(9);
+        if (CSimFlavor::getStringVal(9) != "ok")
+        {
+            SSimulationThreadCommand cmd;
+            cmd.cmdId = PLUS_HVUD_CMD;
+            App::appendSimulationThreadCommand(cmd, 20.0);
+        }
     }
 
     if (cmdIn->cmdId == RG_UITHREADCMD)

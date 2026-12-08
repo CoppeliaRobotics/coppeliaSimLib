@@ -90,7 +90,7 @@ bool CFileOperations::loadScene(const char* pathAndFilename, bool setCurrentDir,
             if (pathAndFilename != nullptr)
                 App::scene->environment->setScenePathAndName(pathAndFilename);
             if (setCurrentDir)
-                App::folders->setScenesPath(App::scene->environment->getScenePath().c_str());
+                App::folders->setCurrentScenesPath(App::scene->environment->getScenePath().c_str());
             if (CSimFlavor::getBoolVal_str(1, App::scene->environment->getScenePathAndName().c_str()))
                 App::scene->environment->setScenePathAndName("");
 
@@ -176,7 +176,7 @@ bool CFileOperations::loadModel(const char* pathAndFilename, bool setCurrentDir,
         App::scene->sceneObjects->deselectObjects();
 
         if (setCurrentDir && (pathAndFilename != nullptr))
-            App::folders->setModelsPath(App::folders->getPathFromFull(pathAndFilename).c_str());
+            App::folders->setCurrentModelsPath(App::folders->getPathFromFull(pathAndFilename).c_str());
 
         if (pathAndFilename != nullptr)
         { // loading from file...
@@ -297,7 +297,7 @@ bool CFileOperations::saveScene(const char* pathAndFilename, bool setCurrentDir,
                     App::scene->environment->generateNewUniquePersistentIdString();
 
                 if (setCurrentDir)
-                    App::folders->setScenesPath(App::scene->environment->getScenePath().c_str());
+                    App::folders->setCurrentScenesPath(App::scene->environment->getScenePath().c_str());
 
                 if (infoStr != nullptr)
                 {
@@ -367,7 +367,7 @@ bool CFileOperations::saveModel(int modelBaseDummyID, const char* pathAndFilenam
         if (pathAndFilename != nullptr)
         {
             if (setCurrentDir)
-                App::folders->setModelsPath(App::folders->getPathFromFull(pathAndFilename).c_str());
+                App::folders->setCurrentModelsPath(App::folders->getPathFromFull(pathAndFilename).c_str());
             infoPrintOut += " (";
             infoPrintOut += std::string(pathAndFilename) + "). ";
         }
@@ -720,7 +720,7 @@ bool CFileOperations::_saveSceneAsWithDialogAndEverything(int filetype)
             App::logMsg(sim_verbosity_msgs, infoPrintOut.c_str());
             std::string initPath;
             if (App::scene->environment->getScenePathAndName().size() == 0)
-                initPath = App::folders->getScenesPath();
+                initPath = App::folders->getCurrentScenesPath();
             else
                 initPath = App::scene->environment->getScenePath();
             std::string filenameAndPath;
@@ -940,7 +940,7 @@ bool CFileOperations::processCommand(const SSimulationThreadCommand& cmd)
                 for (int i = 0; i < 4; i++)
                     ext[i] = CSimFlavor::getStringVal_int(1, i);
                 std::string filenameAndPath = GuiApp::uiThread->getOpenFileName(
-                    GuiApp::mainWindow, 0, IDSN_LOADING_SCENE, App::folders->getScenesPath().c_str(), "", false,
+                    GuiApp::mainWindow, 0, IDSN_LOADING_SCENE, App::folders->getCurrentScenesPath().c_str(), "", false,
                     "Scenes", ext[0].c_str(), ext[1].c_str(), ext[2].c_str(), ext[3].c_str());
 
                 if (filenameAndPath.length() != 0)
@@ -1056,7 +1056,7 @@ bool CFileOperations::processCommand(const SSimulationThreadCommand& cmd)
             for (int i = 0; i < 4; i++)
                 ext[i] = CSimFlavor::getStringVal_int(2, i);
             std::string filenameAndPath = GuiApp::uiThread->getOpenFileName(
-                GuiApp::mainWindow, 0, IDSN_LOADING_MODEL, App::folders->getModelsPath().c_str(), "", false, "Models",
+                GuiApp::mainWindow, 0, IDSN_LOADING_MODEL, App::folders->getCurrentModelsPath().c_str(), "", false, "Models",
                 ext[0].c_str(), ext[1].c_str(), ext[2].c_str(), ext[3].c_str());
 
             if (filenameAndPath.length() != 0)
@@ -1214,15 +1214,15 @@ bool CFileOperations::processCommand(const SSimulationThreadCommand& cmd)
                             std::string filenameAndPath;
                             if (ft == 0)
                                 filenameAndPath = GuiApp::uiThread->getSaveFileName(
-                                    GuiApp::mainWindow, 0, IDS_SAVING_MODEL___, App::folders->getModelsPath().c_str(),
+                                    GuiApp::mainWindow, 0, IDS_SAVING_MODEL___, App::folders->getCurrentModelsPath().c_str(),
                                     "", false, "CoppeliaSim Model", SIM_MODEL_EXTENSION);
                             if (ft == 2)
                                 filenameAndPath = GuiApp::uiThread->getSaveFileName(
-                                    GuiApp::mainWindow, 0, IDS_SAVING_MODEL___, App::folders->getModelsPath().c_str(),
+                                    GuiApp::mainWindow, 0, IDS_SAVING_MODEL___, App::folders->getCurrentModelsPath().c_str(),
                                     "", false, "CoppeliaSim XML Model (exhaustive)", SIM_XML_MODEL_EXTENSION);
                             if (ft == 3)
                                 filenameAndPath = GuiApp::uiThread->getSaveFileName(
-                                    GuiApp::mainWindow, 0, IDS_SAVING_MODEL___, App::folders->getModelsPath().c_str(),
+                                    GuiApp::mainWindow, 0, IDS_SAVING_MODEL___, App::folders->getCurrentModelsPath().c_str(),
                                     "", false, "CoppeliaSim XML Model (simple)", SIM_XML_MODEL_EXTENSION);
 
                             if (filenameAndPath.length() != 0)
@@ -1339,7 +1339,7 @@ bool CFileOperations::processCommand(const SSimulationThreadCommand& cmd)
             {
                 App::logMsg(sim_verbosity_msgs, "Importing mesh...");
                 App::scene->sceneObjects->deselectObjects();
-                std::string tst(App::folders->getImportExportPath());
+                std::string tst(App::folders->getCurrentImportExportPath());
 
                 std::vector<std::string> filenamesAndPaths;
                 if (GuiApp::uiThread->getOpenFileNames(filenamesAndPaths, GuiApp::mainWindow, 0, "Importing mesh...",
@@ -1352,8 +1352,7 @@ bool CFileOperations::processCommand(const SSimulationThreadCommand& cmd)
                         if (i != 0)
                             files += ";";
                         else
-                            App::folders->setImportExportPath(
-                                App::folders->getPathFromFull(filenamesAndPaths[i].c_str()).c_str());
+                            App::folders->setCurrentImportExportPath(App::folders->getPathFromFull(filenamesAndPaths[i].c_str()).c_str());
                         files += filenamesAndPaths[i];
                     }
                     CInterfaceStack* stack = App::scenes->interfaceStackContainer->createStack();
@@ -1381,14 +1380,14 @@ bool CFileOperations::processCommand(const SSimulationThreadCommand& cmd)
         { // we are NOT in the UI thread. We execute the command now:
             App::logMsg(sim_verbosity_msgs, IDSNS_IMPORTING_HEIGHTFIELD_SHAPE);
             App::scene->sceneObjects->deselectObjects();
-            std::string tst(App::folders->getImportExportPath());
+            std::string tst(App::folders->getCurrentImportExportPath());
             std::string filenameAndPath = GuiApp::uiThread->getOpenFileName(
                 GuiApp::mainWindow, 0, IDS_IMPORTING_HEIGHTFIELD___, tst.c_str(), "", true, "Image, CSV and TXT files",
                 "tga", "jpg", "jpeg", "png", "gif", "bmp", "tiff", "csv", "txt");
 
             if (filenameAndPath.length() != 0)
             {
-                App::folders->setImportExportPath(App::folders->getPathFromFull(filenameAndPath.c_str()).c_str());
+                App::folders->setCurrentImportExportPath(App::folders->getPathFromFull(filenameAndPath.c_str()).c_str());
                 if (VFile::doesFileExist(filenameAndPath.c_str()))
                 {
                     if (_heightfieldImportRoutine(filenameAndPath.c_str()))
@@ -1421,14 +1420,13 @@ bool CFileOperations::processCommand(const SSimulationThreadCommand& cmd)
                     App::logMsg(sim_verbosity_msgs, IDSNS_EXPORTING_SHAPES);
                     if (sel.size() == 0)
                         return (true); // Selection contains nothing that can be exported!
-                    std::string tst(App::folders->getImportExportPath());
+                    std::string tst(App::folders->getCurrentImportExportPath());
                     std::string filenameAndPath =
                         GuiApp::uiThread->getSaveFileName(GuiApp::mainWindow, 0, IDSNS_EXPORTING_SHAPES, tst.c_str(),
                                                           "", false, "Mesh files", "obj", "ply", "stl", "dae");
                     if (filenameAndPath.length() != 0)
                     {
-                        App::folders->setImportExportPath(
-                            App::folders->getPathFromFull(filenameAndPath.c_str()).c_str());
+                        App::folders->setCurrentImportExportPath(App::folders->getPathFromFull(filenameAndPath.c_str()).c_str());
 
                         CInterfaceStack* stack = App::scenes->interfaceStackContainer->createStack();
                         stack->pushTextOntoStack(filenameAndPath.c_str());

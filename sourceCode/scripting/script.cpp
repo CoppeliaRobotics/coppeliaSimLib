@@ -6301,6 +6301,47 @@ void CScript::_detectDeprecated_old(CScript* nakedScript)
     if (std::regex_search(_scriptText, match, regEx))
         App::logMsg(sim_verbosity_errors, "Contains require..sim-2..");
 */
+
+    if (_containsScriptText_old(nakedScript, "ik.constraint_pose"))
+    {
+        _replaceScriptText_old(nakedScript, "ik.constraint_pose", "simIK.constraint.pose");
+        App::logMsg(sim_verbosity_errors, "ik.constraint_pose...");
+    }
+    if (_containsScriptText_old(nakedScript, "ik.constraint_position"))
+    {
+        _replaceScriptText_old(nakedScript, "ik.constraint_position", "simIK.constraint.position");
+        App::logMsg(sim_verbosity_errors, "ik.constraint_position...");
+    }
+    if (_containsScriptText_old(nakedScript, "ik.constraint_orientation"))
+    {
+        _replaceScriptText_old(nakedScript, "ik.constraint_orientation", "simIK.constraint.orientation");
+        App::logMsg(sim_verbosity_errors, "ik.constraint_orientation...");
+    }
+    if (_containsScriptText_old(nakedScript, "ik.constraint_alphabeta"))
+    {
+        _replaceScriptText_old(nakedScript, "ik.constraint_alphabeta", "simIK.constraint.alphaBeta");
+        App::logMsg(sim_verbosity_errors, "ik.constraint_alphabeta...");
+    }
+    if (_containsScriptText_old(nakedScript, "ik.constraint_gamma"))
+    {
+        _replaceScriptText_old(nakedScript, "ik.constraint_gamma", "simIK.constraint.gamma");
+        App::logMsg(sim_verbosity_errors, "ik.constraint_gamma...");
+    }
+    if (_containsScriptText_old(nakedScript, "ik.constraint_x"))
+    {
+        _replaceScriptText_old(nakedScript, "ik.constraint_x", "simIK.constraint.x");
+        App::logMsg(sim_verbosity_errors, "ik.constraint_x...");
+    }
+    if (_containsScriptText_old(nakedScript, "ik.constraint_y"))
+    {
+        _replaceScriptText_old(nakedScript, "ik.constraint_y", "simIK.constraint.y");
+        App::logMsg(sim_verbosity_errors, "ik.constraint_y...");
+    }
+    if (_containsScriptText_old(nakedScript, "ik.constraint_z"))
+    {
+        _replaceScriptText_old(nakedScript, "ik.constraint_z", "simIK.constraint.z");
+        App::logMsg(sim_verbosity_errors, "ik.constraint_z...");
+    }
     std::regex regEx;
     std::smatch match;
     /*

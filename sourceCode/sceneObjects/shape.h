@@ -114,8 +114,8 @@ class CShape : public CSceneObject
     void setStartInDynamicSleeping(bool sleeping);
     bool getStatic() const;
     void setStatic(bool sta);
-    bool getDynKinematic() const;
-    void setDynKinematic(bool kin);
+    bool getMujocoMovingStaticHasFriction() const;
+    void setMujocoMovingStaticHasFriction(bool kin);
 
     C3Vector getInitialDynamicLinearVelocity();
     void setInitialDynamicLinearVelocity(const C3Vector& vel);
@@ -179,7 +179,7 @@ class CShape : public CSceneObject
     // Variables which need to be serialized
     bool _startInDynamicSleeping;
     bool _shapeIsDynamicallyStatic;
-    bool _shapeIsDynamicallyKinematic; // for static shapes that move (used by e.g. Mujoco)
+    bool _mujocoMovingStaticHasFriction; // for static shapes that move (used by e.g. Mujoco)
     bool _shapeIsDynamicallyRespondable;
     bool _containsTransparentComponents; // to be able to order shapes according to transparency
     bool _setAutomaticallyToNonStaticIfGetsParent;

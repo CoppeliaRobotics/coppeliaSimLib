@@ -8500,7 +8500,7 @@ int simSetStringParam_internal(int parameter, const char* str)
         }
         if (parameter == sim_stringparam_importexportdir)
         {
-            App::folders->setImportExportPath(str);
+            App::folders->setCurrentImportExportPath(str);
             return (1);
         }
 
@@ -8547,7 +8547,7 @@ char* simGetStringParam_internal(int parameter)
         if (parameter == sim_stringparam_importexportdir)
         {
             validParam = true;
-            retVal = App::folders->getImportExportPath();
+            retVal = App::folders->getCurrentImportExportPath();
         }
         if (parameter == sim_stringparam_scenedefaultdir)
         {
@@ -9539,7 +9539,7 @@ int simGetObjectInt32Param_internal(int objectHandle, int parameterID, int* para
             if (parameterID == sim_shapeintparam_kinematic)
             {
                 parameter[0] = 0;
-                if (shape->getDynKinematic())
+                if (shape->getMujocoMovingStaticHasFriction())
                     parameter[0] = 1;
                 retVal = 1;
             }
@@ -9971,7 +9971,7 @@ int simSetObjectInt32Param_internal(int objectHandle, int parameterID, int param
             }
             if (parameterID == sim_shapeintparam_kinematic)
             {
-                shape->setDynKinematic(parameter != 0);
+                shape->setMujocoMovingStaticHasFriction(parameter != 0);
                 retVal = 1;
             }
             if (parameterID == sim_shapeintparam_respondablesuspendcnt)

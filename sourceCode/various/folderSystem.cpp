@@ -29,20 +29,21 @@ CFolderSystem::CFolderSystem()
     _resourcesPath = _executablePath;
 #endif
     _systemPath = _resourcesPath + "/system";
-    _scenesPath = _resourcesPath + "/scenes";
-    _modelsPath = _resourcesPath + "/models";
-    _importExportPath = _resourcesPath + "/cadFiles";
+    _scenesDefaultPath = _resourcesPath + "/scenes";
+    _modelsDefaultPath = _resourcesPath + "/models";
+    _importExportDefaultPath = _resourcesPath + "/cadFiles";
     _addOnPath = _resourcesPath + "/addOns";
     _videosPath = _resourcesPath;
     _otherFilesPath = _resourcesPath;
-    _scenesDefaultPath = _scenesPath;
-    _modelsDefaultPath = _modelsPath;
+    _currentScenesPath = _scenesDefaultPath;
+    _currentModelsPath = _modelsDefaultPath;
+    _currentImportExportPath = _importExportDefaultPath;
     if (App::userSettings->defaultDirectoryForScenes.length() != 0)
-        setScenesPath(App::userSettings->defaultDirectoryForScenes.c_str());
+        setCurrentScenesPath(App::userSettings->defaultDirectoryForScenes.c_str());
     if (App::userSettings->defaultDirectoryForModels.length() != 0)
-        setModelsPath(App::userSettings->defaultDirectoryForModels.c_str());
+        setCurrentModelsPath(App::userSettings->defaultDirectoryForModels.c_str());
     if (App::userSettings->defaultDirectoryForImportExport.length() != 0)
-        setImportExportPath(App::userSettings->defaultDirectoryForImportExport.c_str());
+        setCurrentImportExportPath(App::userSettings->defaultDirectoryForImportExport.c_str());
     if (App::userSettings->defaultDirectoryForMiscFiles.length() != 0)
         setOtherFilesPath(App::userSettings->defaultDirectoryForMiscFiles.c_str());
 
@@ -225,12 +226,17 @@ std::string CFolderSystem::getAutoSavedScenesContainingPath() const
 
 std::string CFolderSystem::getResourcesPath() const
 {
-    return (_resourcesPath);
+    return _resourcesPath;
+}
+
+std::string CFolderSystem::getImportExportDefaultPath() const
+{
+    return _importExportDefaultPath;
 }
 
 std::string CFolderSystem::getScenesDefaultPath() const
 {
-    return (_scenesDefaultPath);
+    return _scenesDefaultPath;
 }
 
 std::string CFolderSystem::getModelsDefaultPath() const
@@ -238,73 +244,40 @@ std::string CFolderSystem::getModelsDefaultPath() const
     return (_modelsDefaultPath);
 }
 
-std::string CFolderSystem::getScenesPath() const
+std::string CFolderSystem::getCurrentScenesPath() const
 {
-    return (_scenesPath);
+    return _currentScenesPath;
 }
 
-void CFolderSystem::setScenesPath(const char* path)
+void CFolderSystem::setCurrentScenesPath(const char* path)
 {
     std::string pp(path);
     VVarious::removePathFinalSlashOrBackslash(pp);
-    bool diff = (_scenesPath != pp);
-    if (diff)
-    {
-        _scenesPath = pp;
-        if ((App::scenes != nullptr) && App::scenes->getEventsEnabled())
-        {
-            const char* cmd = prop(PropApp::sceneDir).name;
-            CCbor* ev = App::scenes->createObjectChangedEvent(sim_handle_app, cmd, true);
-            ev->appendKeyText(cmd, _scenesPath.c_str());
-            App::scenes->pushEvent();
-        }
-    }
+    _currentScenesPath = pp;
 }
 
-std::string CFolderSystem::getModelsPath() const
+std::string CFolderSystem::getCurrentModelsPath() const
 {
-    return (_modelsPath);
+    return _currentModelsPath;
 }
 
-void CFolderSystem::setModelsPath(const char* path)
+void CFolderSystem::setCurrentModelsPath(const char* path)
 {
     std::string pp(path);
     VVarious::removePathFinalSlashOrBackslash(pp);
-    bool diff = (_modelsPath != pp);
-    if (diff)
-    {
-        _modelsPath = pp;
-        if ((App::scenes != nullptr) && App::scenes->getEventsEnabled())
-        {
-            const char* cmd = prop(PropApp::modelDir).name;
-            CCbor* ev = App::scenes->createObjectChangedEvent(sim_handle_app, cmd, true);
-            ev->appendKeyText(cmd, _modelsPath.c_str());
-            App::scenes->pushEvent();
-        }
-    }
+    _currentModelsPath = pp;
 }
 
-std::string CFolderSystem::getImportExportPath() const
+std::string CFolderSystem::getCurrentImportExportPath() const
 {
-    return (_importExportPath);
+    return (_currentImportExportPath);
 }
 
-void CFolderSystem::setImportExportPath(const char* path)
+void CFolderSystem::setCurrentImportExportPath(const char* path)
 {
     std::string pp(path);
     VVarious::removePathFinalSlashOrBackslash(pp);
-    bool diff = (_importExportPath != pp);
-    if (diff)
-    {
-        _importExportPath = pp;
-        if ((App::scenes != nullptr) && App::scenes->getEventsEnabled())
-        {
-            const char* cmd = prop(PropApp::importExportDir).name;
-            CCbor* ev = App::scenes->createObjectChangedEvent(sim_handle_app, cmd, true);
-            ev->appendKeyText(cmd, _importExportPath.c_str());
-            App::scenes->pushEvent();
-        }
-    }
+    _currentImportExportPath = pp;
 }
 
 std::string CFolderSystem::getTexturesPath() const

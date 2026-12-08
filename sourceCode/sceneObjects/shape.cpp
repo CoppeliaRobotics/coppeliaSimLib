@@ -329,7 +329,7 @@ void CShape::commonInit()
     _containsTransparentComponents = false;
     _startInDynamicSleeping = false;
     _shapeIsDynamicallyStatic = true;
-    _shapeIsDynamicallyKinematic = false; // from true to false on 24.02.2025
+    _mujocoMovingStaticHasFriction = false; // from true to false on 24.02.2025
     _setAutomaticallyToNonStaticIfGetsParent = false;
     _shapeIsDynamicallyRespondable = false; // keep false, otherwise too many "default" problems
     _respondableSuspendCount = 0;
@@ -503,29 +503,29 @@ void CShape::setStatic(bool sta)
     }
 }
 
-bool CShape::getDynKinematic() const
+bool CShape::getMujocoMovingStaticHasFriction() const
 {
-    bool retVal = _shapeIsDynamicallyKinematic;
+    bool retVal = _mujocoMovingStaticHasFriction;
     // commented on 12.06.2024
     // if (_objectAlias == "Floor")
     //    retVal = false;
     return (retVal);
 }
 
-void CShape::setDynKinematic(bool kin)
+void CShape::setMujocoMovingStaticHasFriction(bool kin)
 {
     // commented on 12.06.2024
     // if (_objectAlias == "Floor")
     //    kin = false;
-    bool diff = (_shapeIsDynamicallyKinematic != kin);
+    bool diff = (_mujocoMovingStaticHasFriction != kin);
     if (diff)
     {
-        _shapeIsDynamicallyKinematic = kin;
+        _mujocoMovingStaticHasFriction = kin;
         if (_isInScene && App::scenes->getEventsEnabled())
         {
-            const char* cmd = prop(PropShape::kinematic).name;
+            const char* cmd = prop(PropShape::mujocoMovingStaticHasFriction).name;
             CCbor* ev = App::scenes->createSceneObjectChangedEvent(this, false, cmd, true);
-            ev->appendKeyBool(cmd, _shapeIsDynamicallyKinematic);
+            ev->appendKeyBool(cmd, _mujocoMovingStaticHasFriction);
             App::scenes->pushEvent();
         }
     }
@@ -792,8 +792,8 @@ void CShape::serialize(CSer& ar)
 
             ar.storeDataName("Sss");
             unsigned char nothing = 0;
-            //        SIM_SET_CLEAR_BIT(nothing,0,_shapeIsDynamicallyKinematic); reserved since 2022
-            SIM_SET_CLEAR_BIT(nothing, 1, !_shapeIsDynamicallyKinematic);
+            //        SIM_SET_CLEAR_BIT(nothing,0,_mujocoMovingStaticHasFriction); reserved since 2022
+            SIM_SET_CLEAR_BIT(nothing, 1, !_mujocoMovingStaticHasFriction);
             //      SIM_SET_CLEAR_BIT(nothing,2,_culling); removed on 11/11/2012
             //      SIM_SET_CLEAR_BIT(nothing,3,tracing); removed on 13/09/2011
             //      SIM_SET_CLEAR_BIT(nothing,4,_shapeWireframe); removed on 11/11/2012
@@ -880,7 +880,7 @@ void CShape::serialize(CSer& ar)
                         ar >> byteQuantity;
                         unsigned char nothing;
                         ar >> nothing;
-                        _shapeIsDynamicallyKinematic = !SIM_IS_BIT_SET(nothing, 1);
+                        _mujocoMovingStaticHasFriction = !SIM_IS_BIT_SET(nothing, 1);
                         _startInDynamicSleeping = SIM_IS_BIT_SET(nothing, 6);
                         _shapeIsDynamicallyStatic = !SIM_IS_BIT_SET(nothing, 7);
                     }
@@ -910,7 +910,7 @@ void CShape::serialize(CSer& ar)
             actualizeContainsTransparentComponent();
             computeBoundingBox();
             //if (_objectAlias == "Floor")
-            //    _shapeIsDynamicallyKinematic = false;
+            //    _mujocoMovingStaticHasFriction = false;
         }
     }
     else
@@ -935,7 +935,7 @@ void CShape::serialize(CSer& ar)
                 ar.xmlAddNode_floats("initialAngularVelocity", vel.data, 3);
                 ar.xmlPushNewNode("switches");
                 ar.xmlAddNode_bool("static", _shapeIsDynamicallyStatic);
-                ar.xmlAddNode_bool("kinematic", _shapeIsDynamicallyKinematic);
+                ar.xmlAddNode_bool("kinematic", _mujocoMovingStaticHasFriction);
                 ar.xmlAddNode_bool("respondable", _shapeIsDynamicallyRespondable);
                 // ar.xmlAddNode_bool("parentFollows",_parentFollowsDynamic); removed on 01/05/2020
                 ar.xmlAddNode_bool("startSleeping", _startInDynamicSleeping);
@@ -969,7 +969,7 @@ void CShape::serialize(CSer& ar)
                     if (ar.xmlPushChildNode("switches"))
                     {
                         ar.xmlGetNode_bool("static", _shapeIsDynamicallyStatic);
-                        ar.xmlGetNode_bool("kinematic", _shapeIsDynamicallyKinematic);
+                        ar.xmlGetNode_bool("kinematic", _mujocoMovingStaticHasFriction);
                         ar.xmlGetNode_bool("respondable", _shapeIsDynamicallyRespondable);
                         // ar.xmlGetNode_bool("parentFollows",_parentFollowsDynamic);  removed on 01/05/2020
                         ar.xmlGetNode_bool("startSleeping", _startInDynamicSleeping);
@@ -1509,7 +1509,7 @@ void CShape::pushNakedGenesisEvents(CCbor* ev /*= nullptr*/)
         ev->appendKeyInt64(prop(PropShape::respondableMask).name, _respondableMask);
         ev->appendKeyBool(prop(PropShape::startInDynSleepMode).name, _startInDynamicSleeping);
         ev->appendKeyBool(prop(PropShape::dynamic).name, !_shapeIsDynamicallyStatic);
-        ev->appendKeyBool(prop(PropShape::kinematic).name, _shapeIsDynamicallyKinematic);
+        ev->appendKeyBool(prop(PropShape::mujocoMovingStaticHasFriction).name, _mujocoMovingStaticHasFriction);
         ev->appendKeyBool(prop(PropShape::respondable).name, _shapeIsDynamicallyRespondable);
         ev->appendKeyBool(prop(PropShape::setToDynamicWithParent).name, _setAutomaticallyToNonStaticIfGetsParent);
         ev->appendKeyVector3(prop(PropShape::initLinearVelocity).name, _initialDynamicLinearVelocity);
@@ -1547,7 +1547,7 @@ void CShape::copyAttributesTo(CShape* target)
 { // target should not yet be in the scene. Used when generating a shape from another
     delete target->_dynMaterial;
     target->_dynMaterial = _dynMaterial->copyYourself();
-    target->_shapeIsDynamicallyKinematic = _shapeIsDynamicallyKinematic;
+    target->_mujocoMovingStaticHasFriction = _mujocoMovingStaticHasFriction;
     target->_startInDynamicSleeping = _startInDynamicSleeping;
     target->_shapeIsDynamicallyStatic = _shapeIsDynamicallyStatic;
     target->_shapeIsDynamicallyRespondable = _shapeIsDynamicallyRespondable;
@@ -1571,7 +1571,7 @@ CSceneObject* CShape::copyYourself()
     newShape->_dynMaterial = _dynMaterial->copyYourself();
 
     // Various:
-    newShape->_shapeIsDynamicallyKinematic = _shapeIsDynamicallyKinematic;
+    newShape->_mujocoMovingStaticHasFriction = _mujocoMovingStaticHasFriction;
     newShape->_startInDynamicSleeping = _startInDynamicSleeping;
     newShape->_shapeIsDynamicallyStatic = _shapeIsDynamicallyStatic;
     newShape->_shapeIsDynamicallyRespondable = _shapeIsDynamicallyRespondable;
@@ -1709,9 +1709,9 @@ int CShape::setBoolProperty(const char* ppName, bool pState)
             setStatic(!pState);
             retVal = sim_propertyret_ok;
         }
-        else if (_pName == prop(PropShape::kinematic).name)
+        else if (_pName == prop(PropShape::mujocoMovingStaticHasFriction).name)
         {
-            setDynKinematic(pState);
+            setMujocoMovingStaticHasFriction(pState);
             retVal = sim_propertyret_ok;
         }
         else if (_pName == prop(PropShape::respondable).name)
@@ -1747,9 +1747,9 @@ int CShape::getBoolProperty(const char* ppName, bool& pState) const
             pState = !_shapeIsDynamicallyStatic;
             retVal = sim_propertyret_ok;
         }
-        else if (_pName == prop(PropShape::kinematic).name)
+        else if (_pName == prop(PropShape::mujocoMovingStaticHasFriction).name)
         {
-            pState = _shapeIsDynamicallyKinematic;
+            pState = _mujocoMovingStaticHasFriction;
             retVal = sim_propertyret_ok;
         }
         else if (_pName == prop(PropShape::respondable).name)
