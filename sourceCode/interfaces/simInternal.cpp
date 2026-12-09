@@ -12496,26 +12496,31 @@ int simInsertPointsIntoPointCloud_internal(int pointCloudHandle, int options, co
         if (optionalValuesBits & 1)
             it->setInsertionDistanceTolerance((double)((float*)optionalValues)[1]);
         std::vector<uint8_t> col;
-        if (options & 2)
+        uint8_t* __col = nullptr;
+        if (color != nullptr)
         {
-            col.resize(ptCnt * 4);
-            for (int i = 0; i < ptCnt; i++)
+            if (options & 2)
             {
-                col[4 * i + 0] = color[3 * i + 0];
-                col[4 * i + 1] = color[3 * i + 1];
-                col[4 * i + 2] = color[3 * i + 2];
-                col[4 * i + 3] = 255;
+                col.resize(ptCnt * 4);
+                for (int i = 0; i < ptCnt; i++)
+                {
+                    col[4 * i + 0] = color[3 * i + 0];
+                    col[4 * i + 1] = color[3 * i + 1];
+                    col[4 * i + 2] = color[3 * i + 2];
+                    col[4 * i + 3] = 255;
+                }
             }
-        }
-        else
-        {
-            col.push_back(color[0]);
-            col.push_back(color[1]);
-            col.push_back(color[2]);
-            col.push_back(255);
+            else
+            {
+                col.push_back(color[0]);
+                col.push_back(color[1]);
+                col.push_back(color[2]);
+                col.push_back(255);
+            }
+            __col = col.data();
         }
 
-        it->insertPoints(pts, ptCnt, options & 1, col.data(), options & 2);
+        it->insertPoints(pts, ptCnt, options & 1, __col, options & 2);
         it->setInsertionDistanceTolerance(insertionToleranceSaved);
         int retVal = int(it->getPoints()->size()) / 3;
         return (retVal);
