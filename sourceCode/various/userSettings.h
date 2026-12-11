@@ -29,6 +29,8 @@ class CUserSettings
 
     std::string fetchStartupWarnings(int index);
     std::string fetchStartupErrors(int index);
+    std::string getLicense() const;
+    void setLicense(const char* l);
 
     std::string _overrideConsoleVerbosity;
     std::string _overrideStatusbarVerbosity;
@@ -155,16 +157,15 @@ class CUserSettings
     int xmlExportSplitSize;
     bool xmlExportKnownFormats;
 
-    std::string license_lite;
-    std::string license_edu;
-    std::string license_pro;
-    std::string license;
     std::string licenseEndpoint;
     bool keepDongleOpen;
 
     std::string mem;
 
   private:
+    std::string _license_lite;
+    std::string _license_edu;
+    std::string _license_pro;
     void _setIntVector3(int v[3], int a, int b, int c);
     bool _undoRedoEnabled;
     bool _undoRedoOnlyPartialWithCameras;

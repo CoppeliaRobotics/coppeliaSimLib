@@ -152,7 +152,6 @@
 #define _USR_LICENSE_LITE "license_lite"
 #define _USR_LICENSE_EDU "license_edu"
 #define _USR_LICENSE_PRO "license_pro"
-#define _USR_LICENSE "license"
 #define _USR_LICENSE_ENDPOINT "licenseEndpoint"
 #define _USR_KEEP_DONGLE_OPEN "keepDongleOpen"
 
@@ -329,10 +328,9 @@ CUserSettings::CUserSettings()
 
     forceBugFix_rel30002 = false;
 
-    license_lite = "";
-    license_edu = "";
-    license_pro = "";
-    license = "";
+    _license_lite = "";
+    _license_edu = "";
+    _license_pro = "";
     licenseEndpoint = "";
     keepDongleOpen = false;
 
@@ -477,6 +475,37 @@ std::string CUserSettings::fetchStartupWarnings(int index)
 std::string CUserSettings::fetchStartupErrors(int index)
 {
     return utils::getWordFromIndex(_startupErrors.c_str(), ";\n", index, true);
+}
+
+std::string CUserSettings::getLicense() const
+{
+    std::string retVal;
+#ifdef IS_LITE
+    retVal = _license_lite;
+#endif
+#ifdef IS_EDU
+    retVal = _license_edu;
+#endif
+#ifdef IS_PRO
+    retVal = _license_pro;
+#endif
+    std::string npLicense;
+    if (App::getAppNamedParam("license", npLicense))
+        retVal = npLicense;
+    return retVal;
+}
+
+void CUserSettings::setLicense(const char* l)
+{
+#ifdef IS_LITE
+    _license_lite = l;
+#endif
+#ifdef IS_EDU
+    _license_edu = l;
+#endif
+#ifdef IS_PRO
+    _license_pro = l;
+#endif
 }
 
 void CUserSettings::_setIntVector3(int v[3], int a, int b, int c)
@@ -711,9 +740,9 @@ void CUserSettings::saveUserSettings(bool outputMsgs /*=true*/)
 
         c.addRandomLine("// License");
         c.addRandomLine("// =================================================");
-        c.addString(_USR_LICENSE_LITE, license_lite, "");
-        c.addString(_USR_LICENSE_EDU, license_edu, "");
-        c.addString(_USR_LICENSE_PRO, license_pro, "");
+        c.addString(_USR_LICENSE_LITE, _license_lite, "");
+        c.addString(_USR_LICENSE_EDU, _license_edu, "");
+        c.addString(_USR_LICENSE_PRO, _license_pro, "");
         if (licenseEndpoint.size() > 0)
             c.addString(_USR_LICENSE_ENDPOINT, licenseEndpoint, "");
         if (keepDongleOpen)
@@ -1061,28 +1090,23 @@ void CUserSettings::loadUserSettings()
 
     // License section:
     // *****************************
-    c.getString(_USR_LICENSE_LITE, license_lite);
-    c.getString(_USR_LICENSE_EDU, license_edu);
-    c.getString(_USR_LICENSE_PRO, license_pro);
-    c.getString(_USR_LICENSE, license);
+    std::string oldLicense;
+    c.getString("license", oldLicense);
+    c.getString(_USR_LICENSE_LITE, _license_lite);
+    c.getString(_USR_LICENSE_EDU, _license_edu);
+    c.getString(_USR_LICENSE_PRO, _license_pro);
 #ifdef IS_LITE
-    if (!license_lite.empty())
-        license = license_lite;
-    license_lite = license;
+    if (_license_lite.empty())
+        _license_lite = oldLicense;
 #endif
 #ifdef IS_EDU
-    if (!license_edu.empty())
-        license = license_edu;
-    license_edu = license;
+    if (_license_edu.empty())
+        _license_edu = oldLicense;
 #endif
 #ifdef IS_PRO
-    if (!license_pro.empty())
-        license = license_pro;
-    license_pro = license;
+    if (_license_pro.empty())
+        _license_pro = oldLicense;
 #endif
-    std::string npLicense;
-    if (App::getAppNamedParam("license", npLicense))
-        license = npLicense;
     c.getString(_USR_LICENSE_ENDPOINT, licenseEndpoint);
     c.getBoolean(_USR_KEEP_DONGLE_OPEN, keepDongleOpen);
 
