@@ -474,3 +474,34 @@ renderer) first.
 What can be deleted once the old back-end goes away: the macro block in
 `mglCompat.h`, `oglExt.*`, every `#ifdef USES_QGLWIDGET` branch and every
 `#ifndef NEW_OPENGL` block listed above.
+
+---
+
+## 10. macOS
+
+macOS only offers two core profiles (3.2 and 4.1), and requesting 3.3 returns a
+**3.2 core** context. Two things broke there and are fixed:
+
+1. **GLSL 3.30 does not compile in a 3.2 core context** - the shaders failed to
+   compile, so no program was ever built and the whole OpenGL view stayed black
+   (`mgl: could not build the shader programs` in the log). The `#version`
+   line is now prepended at run time (`_buildProgram()` in `mglCore.cpp`), the
+   shaders use plain `in` attributes (locations are bound with
+   `QOpenGLShaderProgram::bindAttributeLocation()` instead of
+   `layout(location=)`), and the builder retries with `#version 150 core` if
+   `330` fails. Everything else the shaders use (`in`/`out`, `uint` and bit
+   operations, `texture()`, `gl_PointCoord`, `gl_FrontFacing`) is available in
+   GLSL 1.50. Set `MGL_FORCE_GLSL150=1` to exercise the macOS code path on any
+   platform.
+2. **The offscreen contexts got a legacy OpenGL 2.1 context.** The application's
+   default `QSurfaceFormat` was a *compatibility* profile, and the vision sensor
+   / emulated-headless contexts (`COffscreenGlContext`) did not override it. On
+   Windows that still yields a 4.6 compatibility context, but on macOS it is
+   OpenGL 2.1 - no vertex arrays, no shaders - so vision sensor images and the
+   `-h` mode were black as well. Under `NEW_OPENGL` the default format
+   (`guiApp.cpp`) is now a 3.3 core profile and `COffscreenGlContext` sets the
+   same format explicitly on its `QOffscreenSurface`/`QOpenGLContext`.
+
+The context creation itself is unchanged: the widget and the offscreen surfaces
+ask for 3.3 core, which macOS turns into 3.2 core, and the renderer runs there
+with GLSL 1.50.

@@ -1,10 +1,17 @@
 // GLSL sources for the modern OpenGL back-end.
 //
-// Target: OpenGL 3.3 core (the minimum version that is available everywhere
-// Qt 5.15 runs and that covers everything this application needs). The shaders
-// contain no shadow mapping - only ambient/diffuse/specular lighting, fog,
-// alpha test, clip planes and texture application, i.e. exactly the feature set
-// the application used from the fixed-function pipeline.
+// Target: OpenGL 3.2 core (GLSL 1.50) and up. 3.2 is the lowest core profile
+// macOS offers: requesting 3.3 there still returns a 3.2 core context, which
+// does not accept "#version 330". The "#version" line is therefore prepended at
+// run time (see _buildProgram() in mglCore.cpp) and the shaders avoid anything
+// that needs 3.30 - the attribute locations are bound with
+// QOpenGLShaderProgram::bindAttributeLocation() instead of layout qualifiers,
+// and only "in"/"out", "uint"/bit operations and texture() are used, all of
+// which are available in GLSL 1.50.
+//
+// The shaders contain no shadow mapping - only ambient/diffuse/specular
+// lighting, fog, alpha test, clip planes and texture application, i.e. exactly
+// the feature set the application used from the fixed-function pipeline.
 //
 // One single "uber" program is used for all 3D and 2D geometry. Feature
 // switches are uniforms, so that the batch never has to re-compile programs
@@ -23,13 +30,12 @@ namespace shaders
 // Vertex shader, shared by the main program and the picking program.
 // ---------------------------------------------------------------------------
 static const char* vertexShaderSrc = R"GLSL(
-#version 330 core
 
-layout(location = 0) in vec3  aPos;
-layout(location = 1) in vec3  aNormal;
-layout(location = 2) in vec4  aColor;
-layout(location = 3) in vec2  aTexCoord;
-layout(location = 4) in float aPointSize;
+in vec3  aPos;
+in vec3  aNormal;
+in vec4  aColor;
+in vec2  aTexCoord;
+in float aPointSize;
 
 uniform mat4 uProjectionMatrix;
 uniform mat4 uModelViewMatrix;
@@ -67,7 +73,6 @@ void main()
 //   0=NEVER 1=LESS 2=EQUAL 3=LEQUAL 4=GREATER 5=NOTEQUAL 6=GEQUAL 7=ALWAYS
 // ---------------------------------------------------------------------------
 static const char* mainFragmentShaderSrc = R"GLSL(
-#version 330 core
 
 in vec3 vEyePos;
 in vec3 vNormal;
@@ -284,7 +289,6 @@ void main()
 // does not exist anymore in a core profile.
 // ---------------------------------------------------------------------------
 static const char* pickFragmentShaderSrc = R"GLSL(
-#version 330 core
 
 uniform int uPickHasName;
 // The pick name is passed as an int and converted here: Qt's shader wrapper

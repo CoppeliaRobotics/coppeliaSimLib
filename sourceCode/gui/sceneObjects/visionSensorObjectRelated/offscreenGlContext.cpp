@@ -56,6 +56,21 @@ COffscreenGlContext::COffscreenGlContext(int offscreenType, int resX, int resY,
         f.setStencilBufferSize(8);
         f.setDepthBufferSize(24);
         _qOffscreenSurface->setFormat(f);
+#else
+#ifdef NEW_OPENGL
+        // The modern renderer needs a core profile context. On macOS an offscreen
+        // surface would otherwise get the legacy OpenGL 2.1 default format, where
+        // no vertex arrays / shaders exist and everything renders black.
+        QSurfaceFormat f = QSurfaceFormat::defaultFormat();
+        f.setRenderableType(QSurfaceFormat::OpenGL);
+        f.setVersion(3, 3);
+        f.setProfile(QSurfaceFormat::CoreProfile);
+        if (f.depthBufferSize() < 24)
+            f.setDepthBufferSize(24);
+        if (f.stencilBufferSize() < 8)
+            f.setStencilBufferSize(8);
+        _qOffscreenSurface->setFormat(f);
+#endif
 #endif
         _qOffscreenSurface->create();
         if (_qOffscreenSurface->isValid())
@@ -63,6 +78,10 @@ COffscreenGlContext::COffscreenGlContext(int offscreenType, int resX, int resY,
             _qContext = new QOpenGLContext();
 #ifdef USES_QGLWIDGET
             _qContext->setFormat(_qOffscreenSurface->format());
+#else
+#ifdef NEW_OPENGL
+            _qContext->setFormat(_qOffscreenSurface->format());
+#endif
 #endif
             if (otherWidgetToShareResourcesWith != nullptr)
 #ifdef USES_QGLWIDGET

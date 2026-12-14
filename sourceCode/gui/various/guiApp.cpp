@@ -135,12 +135,21 @@ void GuiApp::runGui(int options)
 #else
     QSurfaceFormat format;
     format.setSwapInterval(0); // turn VSync off
+#ifdef NEW_OPENGL
+    // The modern renderer needs a core profile context, and *every* context
+    // inherits this default format - the offscreen contexts used by vision
+    // sensors and by the emulated headless mode included. Without this macOS
+    // would create a legacy OpenGL 2.1 context for those (and a 3.3 request
+    // gives a 3.2 core context there, which the shaders handle).
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+#else
 #ifdef WIN_SIM
     format.setVersion(
         3, 2); // macOS does not work when compatibilityProfile is on too, and it seems Linux too (in some cases)
 #endif
     format.setProfile(QSurfaceFormat::CompatibilityProfile);
-    format.setSwapBehavior(QSurfaceFormat::DoubleBuffer);
+#endif
     format.setRenderableType(QSurfaceFormat::OpenGL);
     format.setRedBufferSize(8);
     format.setGreenBufferSize(8);

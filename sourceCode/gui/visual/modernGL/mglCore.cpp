@@ -39,6 +39,7 @@
 #include <QOpenGLFunctions>
 #include <QOpenGLShader>
 #include <QSurfaceFormat>
+#include <QByteArray>
 
 #include <cmath>
 #include <cstdio>
@@ -1273,28 +1274,65 @@ void drawMeshBuffers(unsigned int mode, unsigned int posBufferId, unsigned int n
 // ---------------------------------------------------------------------------
 // Initialisation
 // ---------------------------------------------------------------------------
+// The shaders are written for OpenGL 3.3 (GLSL 3.30), but macOS only ever hands
+// out a 3.2 core profile (GLSL 1.50) when 3.3 is requested, and 3.30 does not
+// compile there. The version line is therefore prepended here and the attribute
+// locations are bound explicitly, which makes the same sources work with both
+// GLSL 1.50 and 3.30. If 3.30 fails the program is rebuilt with 1.50.
+static QByteArray _shaderSource(const char* version, const char* src)
+{
+    QByteArray out;
+    out.reserve((int)std::strlen(src) + 24);
+    out += "#version ";
+    out += version;
+    out += " core\n";
+    out += src;
+    return out;
+}
+
 static QOpenGLShaderProgram* _buildProgram(const char* vs, const char* fs, const char* dbgName)
 {
-    QOpenGLShaderProgram* p = new QOpenGLShaderProgram();
-    if (!p->addShaderFromSourceCode(QOpenGLShader::Vertex, vs))
+    // MGL_FORCE_GLSL150 lets the macOS code path (GLSL 1.50, OpenGL 3.2 core) be
+    // exercised on any platform.
+    static const bool force150 = (std::getenv("MGL_FORCE_GLSL150") != nullptr);
+    const char* versions[2] = {force150 ? "150" : "330", force150 ? "330" : "150"};
+    for (int attempt = 0; attempt < 2; attempt++)
     {
-        _log(std::string("mgl: vertex shader error (") + dbgName + "): " + p->log().toStdString());
-        delete p;
-        return nullptr;
+        QOpenGLShaderProgram* p = new QOpenGLShaderProgram();
+        const QByteArray vsrc = _shaderSource(versions[attempt], vs);
+        const QByteArray fsrc = _shaderSource(versions[attempt], fs);
+
+        if (!p->addShaderFromSourceCode(QOpenGLShader::Vertex, vsrc))
+        {
+            _log(std::string("mgl: vertex shader error (") + dbgName + ", GLSL " + versions[attempt] + "): " +
+                 p->log().toStdString());
+            delete p;
+            continue;
+        }
+        if (!p->addShaderFromSourceCode(QOpenGLShader::Fragment, fsrc))
+        {
+            _log(std::string("mgl: fragment shader error (") + dbgName + ", GLSL " + versions[attempt] + "): " +
+                 p->log().toStdString());
+            delete p;
+            continue;
+        }
+        // The shaders declare plain "in" attributes; their locations are fixed here
+        // (the vertex layout in SVertex and the ATTRIB_* constants depend on it).
+        p->bindAttributeLocation("aPos", ATTRIB_POSITION);
+        p->bindAttributeLocation("aNormal", ATTRIB_NORMAL);
+        p->bindAttributeLocation("aColor", ATTRIB_COLOR);
+        p->bindAttributeLocation("aTexCoord", ATTRIB_TEXCOORD);
+        p->bindAttributeLocation("aPointSize", ATTRIB_POINTSIZE);
+        if (!p->link())
+        {
+            _log(std::string("mgl: link error (") + dbgName + ", GLSL " + versions[attempt] + "): " +
+                 p->log().toStdString());
+            delete p;
+            continue;
+        }
+        return p;
     }
-    if (!p->addShaderFromSourceCode(QOpenGLShader::Fragment, fs))
-    {
-        _log(std::string("mgl: fragment shader error (") + dbgName + "): " + p->log().toStdString());
-        delete p;
-        return nullptr;
-    }
-    if (!p->link())
-    {
-        _log(std::string("mgl: link error (") + dbgName + "): " + p->log().toStdString());
-        delete p;
-        return nullptr;
-    }
-    return p;
+    return nullptr;
 }
 
 void initialize()
@@ -1318,12 +1356,14 @@ void initialize()
 
     {
         const QSurfaceFormat fmt = QOpenGLContext::currentContext()->format();
-        const bool versionOk = (fmt.majorVersion() > 3) || ((fmt.majorVersion() == 3) && (fmt.minorVersion() >= 3));
+        // 3.2 core is enough: the shaders fall back to GLSL 1.50 there (this is
+        // what macOS gives when 3.3 is requested).
+        const bool versionOk = (fmt.majorVersion() > 3) || ((fmt.majorVersion() == 3) && (fmt.minorVersion() >= 2));
         if ((fmt.profile() != QSurfaceFormat::CoreProfile) || !versionOk)
         {
             char buf[256];
             std::snprintf(buf, sizeof(buf),
-                          "mgl: warning: got an OpenGL %d.%d %s context, the modern renderer expects 3.3 core",
+                          "mgl: warning: got an OpenGL %d.%d %s context, the modern renderer expects 3.2 core or later",
                           fmt.majorVersion(), fmt.minorVersion(),
                           (fmt.profile() == QSurfaceFormat::CoreProfile) ? "core" : "compatibility");
             _log(buf);
