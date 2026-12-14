@@ -30,8 +30,8 @@ CTextureObject::CTextureObject(int sizeX, int sizeY)
 CTextureObject::~CTextureObject()
 {
 #ifdef SIM_WITH_GUI
-    if (_oglTextureName != (unsigned int)-1)
-    { // destroy the texture in the UI thread
+    if ((_oglTextureName != (unsigned int)-1) && (GuiApp::uiThread != nullptr))
+    { // destroy the texture in the UI thread (which may already be gone during shutdown)
         SUIThreadCommand cmdIn;
         SUIThreadCommand cmdOut;
         cmdIn.cmdId = DESTROY_GL_TEXTURE_UITHREADCMD;

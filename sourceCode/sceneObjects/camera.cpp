@@ -794,8 +794,8 @@ void CCamera::setIsInScene(bool s)
 CCamera::~CCamera()
 {
 #ifdef SIM_WITH_GUI
-    if (_textureNameForExtGeneratedView != (unsigned int)-1)
-    {
+    if ((_textureNameForExtGeneratedView != (unsigned int)-1) && (GuiApp::uiThread != nullptr))
+    { // the UI thread (and with it the GL context) may already be gone during shutdown
         SUIThreadCommand cmdIn;
         SUIThreadCommand cmdOut;
         cmdIn.cmdId = DESTROY_GL_TEXTURE_UITHREADCMD;
@@ -2076,6 +2076,10 @@ void CCamera::lookIn(int windowSize[2], CSView* subView, bool drawText, bool pas
         if (renderView)
         { // When using a ray-tracer during video recording, and we want to record not every frame, don't render those
             // frames!!
+#ifdef NEW_OPENGL
+            // Batched geometry has to be drawn before the context is released.
+            mgl::flush();
+#endif
             GuiApp::mainWindow->openglWidget->doneCurrent();
 
 #ifdef SIM_WITH_GUI

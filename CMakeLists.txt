@@ -165,6 +165,13 @@ else()
     unset(USES_QGLWIDGET CACHE)
 endif()
 
+# Modern, shader based OpenGL back-end (opt-in, OFF by default): replaces the
+# fixed-function pipeline by a GLSL 3.30 renderer running in an OpenGL 3.3 core
+# profile. Configure with -DNEW_OPENGL=ON to enable it. See
+# sourceCode/gui/visual/modernGL/README.md.
+# Opt-in: configure with -DNEW_OPENGL=ON to use the modern renderer.
+option(NEW_OPENGL "Use the modern shader based OpenGL renderer (OpenGL 3.3 core)" OFF)
+
 if(WITH_GUI)
     find_package(${Qt} COMPONENTS Widgets REQUIRED)
     target_compile_definitions(coppeliaSim PRIVATE SIM_WITH_GUI)
@@ -174,6 +181,12 @@ if(WITH_GUI)
     if(Qt STREQUAL Qt6)
         find_package(${Qt} COMPONENTS OpenGLWidgets REQUIRED)
     endif()
+endif()
+
+if(NEW_OPENGL)
+    target_compile_definitions(coppeliaSim PRIVATE NEW_OPENGL)
+    # A core profile context is required, the QGLWidget path cannot provide one.
+    set(USES_QGLWIDGET false)
 endif()
 
 if(USES_QGLWIDGET)
@@ -714,6 +727,14 @@ if(WITH_GUI)
         sourceCode/gui/visual/oGL.cpp
         sourceCode/gui/visual/oglExt.cpp
         sourceCode/gui/visual/glBufferObjects.cpp
+
+        # Modern, shader based OpenGL back-end (see
+        # sourceCode/gui/visual/modernGL/README.md). The translation units are
+        # empty unless NEW_OPENGL is defined.
+        sourceCode/gui/visual/modernGL/mglCore.cpp
+        sourceCode/gui/visual/modernGL/mglState.cpp
+        sourceCode/gui/visual/modernGL/mglText.cpp
+        sourceCode/gui/visual/modernGL/mglPicking.cpp
     )
 endif()
 

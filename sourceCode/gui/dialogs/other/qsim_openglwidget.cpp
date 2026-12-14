@@ -9,6 +9,9 @@
 #include <toolBarCommand.h>
 #include <rendering.h>
 #include <simFlavor.h>
+#ifdef NEW_OPENGL
+#include <QSurfaceFormat>
+#endif
 #ifdef SIM_WITH_GUI
 #include <guiApp.h>
 #endif
@@ -31,6 +34,25 @@ COpenglWidget::COpenglWidget(QWidget* parent)
 #endif
 {
     TRACE_INTERNAL;
+
+#ifdef NEW_OPENGL
+#ifndef USES_QGLWIDGET
+    { // The modern renderer needs a core profile context: that is the only
+      // flavour of OpenGL that Qt 6 offers, and it is the one the shader based
+      // back-end targets. Must be requested before the context is created.
+        QSurfaceFormat fmt = format();
+        fmt.setRenderableType(QSurfaceFormat::OpenGL);
+        fmt.setVersion(3, 3);
+        fmt.setProfile(QSurfaceFormat::CoreProfile);
+        if (fmt.depthBufferSize() < 24)
+            fmt.setDepthBufferSize(24);
+        if (fmt.stencilBufferSize() < 8)
+            fmt.setStencilBufferSize(8);
+        fmt.setSwapBehavior(QSurfaceFormat::DoubleBuffer);
+        setFormat(fmt);
+    }
+#endif
+#endif
 
     _bufferedMouseOrKeyboardOrResizeEvents.clear();
     disableWheelRotateForOne500ms = -1;

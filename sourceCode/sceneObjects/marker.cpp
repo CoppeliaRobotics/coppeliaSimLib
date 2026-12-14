@@ -8,6 +8,7 @@
 #include <meshManip.h>
 #ifdef SIM_WITH_GUI
 #include <markerRendering.h>
+#include <QGLBuffer>
 #include <guiApp.h>
 #endif
 
@@ -2173,7 +2174,7 @@ void CMarker::drawItems(int displayAttrib, const double normalVectorForLinesAndP
     const bool cc = colorCoded(displayAttrib);
     const bool depthPass = (displayAttrib & sim_displayattribute_depthpass) != 0;
 
-           // Any translucent item? (cheap scan; not relevant for picking/depth passes)
+    // Any translucent item? (cheap scan; not relevant for picking/depth passes)
     bool transparent = false;
     if (!cc && !depthPass)
     {
@@ -2191,6 +2192,14 @@ void CMarker::drawItems(int displayAttrib, const double normalVectorForLinesAndP
     glPushAttrib(GL_POLYGON_BIT | GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT |
                  GL_LIGHTING_BIT | GL_LINE_BIT | GL_POINT_BIT | GL_CURRENT_BIT);
     glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+
+#if !defined(NEW_OPENGL) && defined(USES_QGLWIDGET)
+    // The mesh renderer (CGlBufferObjects) draws through a vertex buffer that it
+    // leaves bound, using glVertexPointer(...,0) as a *byte offset*. As long as a
+    // buffer is bound, the client arrays below would be interpreted as offsets into
+    // that buffer too, so nothing would be drawn. Unbind it first.
+    QGLBuffer::release(QGLBuffer::VertexBuffer);
+#endif
 
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_NORMAL_ARRAY); // harmless for points/lines (overridden by glNormal* where no pointer set)
@@ -2211,7 +2220,7 @@ void CMarker::drawItems(int displayAttrib, const double normalVectorForLinesAndP
     if (isOverlay)
         glDisable(GL_DEPTH_TEST);
 
-           // Always culled; all built-in geometry is CCW/outward
+    // Always culled; all built-in geometry is CCW/outward
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
     glFrontFace(GL_CCW);
@@ -2220,8 +2229,8 @@ void CMarker::drawItems(int displayAttrib, const double normalVectorForLinesAndP
     glCullFace(GL_BACK);
     glFrontFace(GL_CCW);
 
-           // Plain (unlit) colour if requested: like the axes frames, just output glColor as-is.
-           // Not applied in colour-coded (picking) passes, where the caller controls lighting state.
+   // Plain (unlit) colour if requested: like the axes frames, just output glColor as-is.
+   // Not applied in colour-coded (picking) passes, where the caller controls lighting state.
     const bool notShaded = (_itemOptions & sim_markeropts_notshaded) != 0;
     if (notShaded && !cc)
     {

@@ -1,4 +1,7 @@
 #include <luaScriptFunctions.h>
+#ifdef SIM_WITH_GUI
+#include <rendering.h>
+#endif
 #include <simInternal.h>
 #include <tt.h>
 #include <linMotionRoutines.h>
@@ -3164,6 +3167,8 @@ int _auxFunc(luaWrap_lua_State* L)
                     }
                     else
                     { // openGL view only
+                        // The modern renderer queues geometry: make sure the image is complete.
+                        flushGlBatch();
                         glPixelStorei(GL_PACK_ALIGNMENT, 1);
                         int resX, resY;
                         GuiApp::mainWindow->getClientArea(resX, resY);

@@ -28,6 +28,14 @@ See the GNU General Public License for more details.
 CGlBufferObjects* _glBufferObjects = nullptr;
 bool _glInitialized = false;
 
+#ifdef NEW_OPENGL
+static void _mglLogToApp(const char* msg)
+{
+    if (msg != nullptr)
+        App::logMsg(sim_verbosity_loadinfos | sim_verbosity_onlyterminal, msg);
+}
+#endif
+
 void initializeRendering()
 {
     _glBufferObjects = new CGlBufferObjects();
@@ -45,6 +53,10 @@ void initGl_ifNeeded()
     if (_glInitialized)
         return;
     _glInitialized = true;
+#ifdef NEW_OPENGL
+    mgl::setLogFunction(_mglLogToApp);
+    mgl::initialize();
+#endif
     oglExt::prepareExtensionFunctions(App::userSettings->forceFboViaExt);
 
     // Turn off vertical screen synchronization. Very important, otherwise the simulation gets drastically slowed down!
@@ -112,6 +124,14 @@ void initGl_openGLWidget()
     //        return;
     //    _glInitialized=true;
 
+#ifdef NEW_OPENGL
+    // Build the shader based renderer and reset its state. This has to happen
+    // before any of the fixed-function style calls below, which are redirected
+    // onto the modern back-end (see modernGL/mglCompat.h).
+    mgl::setLogFunction(_mglLogToApp);
+    mgl::initialize();
+#endif
+
     glClearDepth(1.0);
     glDepthFunc(GL_LEQUAL); // Maybe useful with glPolygonOffset?
     glClearColor(0.0, 0.0, 0.0, 1.0);
@@ -168,8 +188,43 @@ void initGl_openGLWidget()
 
 #endif
 
+void flushGlBatch()
+{
+#ifdef NEW_OPENGL
+    // The modern renderer batches the legacy immediate mode calls; anything that
+    // reads the frame buffer has to see a complete image.
+    if (mgl::isInitialized())
+        mgl::flush();
+#endif
+}
+
 void deinitGl_ifNeeded()
 {
+    // Everything that owns a GL object has to be released while the context is
+    // still current. This routine is called *after* QCoreApplication::exec() has
+    // returned, i.e. without a current context, and the widget (and with it the
+    // context) is destroyed right afterwards - so the context is made current
+    // here for the whole teardown.
+    bool contextMadeCurrent = false;
+#ifdef SIM_WITH_GUI
+    if ((GuiApp::mainWindow != nullptr) && (GuiApp::mainWindow->openglWidget != nullptr))
+    {
+        GuiApp::mainWindow->openglWidget->makeCurrent();
+        contextMadeCurrent = (QOpenGLContext::currentContext() != nullptr);
+    }
+#endif
+#ifdef NEW_OPENGL
+    if (mgl::isInitialized())
+        mgl::shutdown();
+#endif
+    // The mesh buffers (QOpenGLBuffer objects) live in CGlBufferObjects, which is
+    // otherwise deleted after the widget - and therefore the context - is gone.
+    // Release them here, while the context is still current.
+    deinitializeRendering();
+#ifdef SIM_WITH_GUI
+    if (contextMadeCurrent)
+        GuiApp::mainWindow->openglWidget->doneCurrent();
+#endif
     _glInitialized = false;
 }
 

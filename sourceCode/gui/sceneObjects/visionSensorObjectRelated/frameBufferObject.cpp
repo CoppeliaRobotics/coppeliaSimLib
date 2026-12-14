@@ -1,6 +1,10 @@
 #include <app.h>
 #include <frameBufferObject.h>
 #include <oglExt.h>
+#include <QOpenGLContext>
+#ifdef NEW_OPENGL
+#include <modernGL/mglCompat.h>
+#endif
 
 CFrameBufferObject::CFrameBufferObject(bool native, int resX, int resY, bool useStencilBuffer)
     : QObject()
@@ -57,6 +61,15 @@ CFrameBufferObject::CFrameBufferObject(bool native, int resX, int resY, bool use
 CFrameBufferObject::~CFrameBufferObject()
 {
     TRACE_INTERNAL;
+    // Releasing the frame buffer object requires a current context. The scene (and
+    // with it its vision sensors) can be deleted after the GUI has already
+    // destroyed the GL context, and calling into that context corrupts memory and
+    // makes the application crash at exit.
+    if (QOpenGLContext::currentContext() == nullptr)
+    {
+        _frameBufferObject = nullptr;
+        return;
+    }
     switchToNonFbo();
 #ifdef USES_QGLWIDGET
     if (_native)
@@ -78,6 +91,11 @@ bool CFrameBufferObject::canBeDeleted()
 void CFrameBufferObject::switchToFbo()
 {
     TRACE_INTERNAL;
+#ifdef NEW_OPENGL
+    // The modern renderer batches geometry and draws it lazily: everything that
+    // was queued for the previous target has to be drawn before switching.
+    mgl::flush();
+#endif
 #ifdef USES_QGLWIDGET
     if (_native)
         oglExt::BindFramebuffer(oglExt::FRAMEBUFFER, _fbo);
@@ -89,6 +107,9 @@ void CFrameBufferObject::switchToFbo()
 void CFrameBufferObject::switchToNonFbo()
 {
     TRACE_INTERNAL;
+#ifdef NEW_OPENGL
+    mgl::flush();
+#endif
 #ifdef USES_QGLWIDGET
     if (_native)
         oglExt::BindFramebuffer(oglExt::FRAMEBUFFER, 0);

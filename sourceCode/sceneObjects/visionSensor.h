@@ -181,7 +181,7 @@ class CVisionSensor : public CViewableBase
         bool entityIsModelAndRenderAllVisibleModelAlsoNonRenderableObjects,
         bool overrideRenderableFlagsForNonCollections, std::vector<CSceneObject*>& toRender);
 
-    bool _extRenderer_prepareView(int extRendererIndex, bool colorCoded);
+    bool _extRenderer_prepareView(int extRendererIndex, bool colorCoded, bool noShadows);
     void _extRenderer_prepareLights();
     void _extRenderer_retrieveImage();
 

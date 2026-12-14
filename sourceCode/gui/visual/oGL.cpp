@@ -1,5 +1,12 @@
 // This file includes many many very ugly things and requires some serious refactoring!!!!
 
+#ifdef NEW_OPENGL
+// Must be included before <oGL.h>: that one installs the fixed-function
+// redirections of the modern renderer (see modernGL/mglCompat.h), and
+// mglInternal.h has to be parsed without them.
+#include <modernGL/mglInternal.h>
+#endif
+
 #include <oGL.h>
 #include <global.h>
 #include <simInternal.h>
@@ -12,7 +19,9 @@ SOglFont ogl::oglFonts[] = {{"MS Sans Serif", 16, 0, {}}, {"courier new", 16, 0,
 bool ogl::colorsLocked = false;
 
 int ogl::fontIndex = 0;
+#ifndef NEW_OPENGL
 char ogl::opacBitmap[10000];
+#endif
 
 unsigned int ogl::outlineFontBase;
 double ogl::outlineFontSizes[256];
@@ -80,6 +89,90 @@ std::vector<int> ogl::buffer_i;
 
 std::vector<unsigned int> ogl::_allTextureNames;
 std::vector<bool> ogl::_allTextureNamesAv;
+
+// ---------------------------------------------------------------------------
+// Text rendering helpers
+//
+// The legacy build draws strings with one display list per character
+// (glBitmap() based bitmap fonts, triangle based outline font) and glCallLists().
+// Display lists do not exist in an OpenGL core profile, so the modern build
+// stores the bitmap fonts in a glyph texture atlas and the outline font in
+// vertex arrays, and draws strings with regular quads/triangles
+// (see modernGL/mglText.cpp). Both implementations live here side by side.
+// ---------------------------------------------------------------------------
+#ifdef NEW_OPENGL
+static mgl::SBitmapFont _modernBitmapFonts[3];
+static mgl::SOutlineFont _modernOutlineFont;
+#else
+// All-opaque bitmap used to draw the background of a bitmap text, i.e. what
+// ogl::opacBitmap is for the display-list path.
+static GLubyte* _opaqueBitmap()
+{
+    static GLubyte buf[10000];
+    static bool initialised = false;
+    if (!initialised)
+    {
+        for (int i = 0; i < 10000; i++)
+            buf[i] = 255;
+        initialised = true;
+    }
+    return buf;
+}
+#endif
+
+static void _drawTextAt(unsigned int fontBase, int fontIndex, double x, double y, double z, const char* txt)
+{
+    // fontBase == 0 means "font not loaded"
+    if ((fontBase == 0) || (txt == nullptr) || (txt[0] == 0))
+        return;
+#ifdef NEW_OPENGL
+    if (!_modernBitmapFonts[fontIndex].valid)
+        return;
+    double pos[3] = {x, y, z};
+    mgl::drawBitmapText(_modernBitmapFonts[fontIndex], pos, txt);
+#else
+    glRasterPos3d(x, y, z);
+    glPushAttrib(GL_LIST_BIT);
+    glListBase(fontBase);
+    glCallLists((GLsizei)strlen(txt), GL_UNSIGNED_BYTE, txt);
+    glPopAttrib();
+#endif
+}
+
+static void _drawTextBackgroundAt(int fontIndex, double x, double y, double z, const char* txt)
+{
+    if ((txt == nullptr) || (txt[0] == 0))
+        return;
+#ifdef NEW_OPENGL
+    if (!_modernBitmapFonts[fontIndex].valid)
+        return;
+    double pos[3] = {x, y, z};
+    mgl::drawBitmapTextBackground(_modernBitmapFonts[fontIndex], pos, txt);
+#else
+    int l = ogl::getTextLengthInPixels(txt);
+    if ((l != 0) && ((((l - 1) / 8) + 1) * ogl::getFontHeight() <= 10000))
+    {
+        glRasterPos3d(x, y, z);
+        glBitmap(l, ogl::getFontHeight(), 0.0, float(ogl::getFontHeight() / 4), 0.0, 0.0, _opaqueBitmap());
+    }
+#endif
+}
+
+static void _drawOutlineTextAt(unsigned int fontBase, const char* txt)
+{
+    if ((fontBase == 0) || (txt == nullptr) || (txt[0] == 0))
+        return;
+#ifdef NEW_OPENGL
+    if (!_modernOutlineFont.valid)
+        return;
+    mgl::drawOutlineText(_modernOutlineFont, txt);
+#else
+    glPushAttrib(GL_LIST_BIT);
+    glListBase(fontBase);
+    glCallLists((GLsizei)strlen(txt), GL_UNSIGNED_BYTE, txt);
+    glPopAttrib();
+#endif
+}
 
 unsigned int ogl::genTexture()
 {
@@ -519,11 +612,7 @@ void ogl::drawBitmapTextTo3dPosition(double x, double y, double z, const char* t
         glNormal3dv(normalVectorForDiffuseComp);
     else
         glNormal3f(0.0, 0.0, 1.0);
-    glRasterPos3d(x, y, z);
-    glPushAttrib(GL_LIST_BIT);
-    glListBase(oglFonts[fontIndex].fontBase);
-    glCallLists((GLsizei)l, GL_UNSIGNED_BYTE, txt);
-    glPopAttrib();
+    _drawTextAt(oglFonts[fontIndex].fontBase, fontIndex, x, y, z, txt);
 }
 
 void ogl::drawBitmapTextTo2dPosition(double posX, double posY, const char* txt)
@@ -533,11 +622,7 @@ void ogl::drawBitmapTextTo2dPosition(double posX, double posY, const char* txt)
     size_t l = strlen(txt);
     if (l == 0)
         return;
-    glRasterPos3d(posX, posY, 0.0);
-    glPushAttrib(GL_LIST_BIT);
-    glListBase(oglFonts[fontIndex].fontBase);
-    glCallLists((GLsizei)l, GL_UNSIGNED_BYTE, txt);
-    glPopAttrib();
+    _drawTextAt(oglFonts[fontIndex].fontBase, fontIndex, posX, posY, 0.0, txt);
 }
 
 void ogl::drawPlane(double sizeX, double sizeY)
@@ -959,21 +1044,11 @@ void ogl::drawText(int posX, int posY, int posZ, std::string txt, bool verticall
     int vCorr = 0;
     if (verticallyCentered)
         vCorr = -oglFonts[fontIndex].fontHeight / 4;
-    glRasterPos3i(posX, posY + vCorr, posZ);
-    glPushAttrib(GL_LIST_BIT);
-    glListBase(oglFonts[fontIndex].fontBase);
-    glCallLists((GLsizei)txt.length(), GL_UNSIGNED_BYTE, txt.c_str());
-    glPopAttrib();
+    _drawTextAt(oglFonts[fontIndex].fontBase, fontIndex, posX, posY + vCorr, posZ, txt.c_str());
 }
 void ogl::drawBitmapTextBackgroundIntoScene(double posX, double posY, double posZ, std::string txt)
 {
-    int l = ogl::getTextLengthInPixels(txt.c_str());
-    if (l != 0)
-    {
-        glRasterPos3d(posX, posY, posZ);
-        glBitmap(l, oglFonts[fontIndex].fontHeight, 0.0, float(oglFonts[fontIndex].fontHeight / 4), 0.0, 0.0,
-                 (GLubyte*)opacBitmap);
-    }
+    _drawTextBackgroundAt(fontIndex, posX, posY, posZ, txt.c_str());
 }
 
 void ogl::drawBitmapTextIntoScene(double posX, double posY, double posZ, const char* txt)
@@ -983,11 +1058,7 @@ void ogl::drawBitmapTextIntoScene(double posX, double posY, double posZ, const c
     size_t l = strlen(txt);
     if (l == 0)
         return;
-    glRasterPos3d(posX, posY, posZ);
-    glPushAttrib(GL_LIST_BIT);
-    glListBase(oglFonts[fontIndex].fontBase);
-    glCallLists((GLsizei)l, GL_UNSIGNED_BYTE, txt);
-    glPopAttrib();
+    _drawTextAt(oglFonts[fontIndex].fontBase, fontIndex, posX, posY, posZ, txt);
 }
 
 void ogl::drawTexti(int posX, int posY, int posZ, std::string txt)
@@ -996,11 +1067,7 @@ void ogl::drawTexti(int posX, int posY, int posZ, std::string txt)
         return;
     if (txt.length() == 0)
         return;
-    glRasterPos3i(posX, posY, posZ);
-    glPushAttrib(GL_LIST_BIT);
-    glListBase(oglFonts[fontIndex].fontBase);
-    glCallLists((GLsizei)txt.length(), GL_UNSIGNED_BYTE, txt.c_str());
-    glPopAttrib();
+    _drawTextAt(oglFonts[fontIndex].fontBase, fontIndex, posX, posY, posZ, txt.c_str());
 }
 
 int ogl::getTextLengthInPixels(const char* txt)
@@ -1161,9 +1228,22 @@ std::string ogl::getTextThatFitIntoPixelWidth(std::vector<std::string>& separate
 void ogl::loadBitmapFont(const unsigned char* fontData, int fontHeight, int theFontIndex)
 {
     oglFonts[theFontIndex].fontHeight = fontHeight;
-    oglFonts[theFontIndex].fontBase = glGenLists(256);
     for (int i = 0; i < 256; i++)
         oglFonts[theFontIndex].fontWidths[i] = 0;
+
+#ifdef NEW_OPENGL
+    // The 1-bit font data is packed into a texture atlas instead of one display
+    // list per character (see modernGL/mglText.cpp).
+    oglFonts[theFontIndex].fontBase = 1; // any non-zero value means "font loaded"
+    if (mgl::buildBitmapFont(fontData, fontHeight, _modernBitmapFonts[theFontIndex]))
+    {
+        for (int i = 32; i < 128; i++)
+            oglFonts[theFontIndex].fontWidths[i] = _modernBitmapFonts[theFontIndex].glyphs[i].advance;
+    }
+    else
+        oglFonts[theFontIndex].fontBase = 0;
+#else
+    oglFonts[theFontIndex].fontBase = glGenLists(256);
     unsigned char temp[2000];
     int letter = 32;
     int p = 0;
@@ -1193,10 +1273,13 @@ void ogl::loadBitmapFont(const unsigned char* fontData, int fontHeight, int theF
         glEndList();
         letter++;
     }
+#endif
 
+#ifndef NEW_OPENGL
     // Following needed for the bitmap font background:
     for (int i = 0; i < 10000; i++)
         opacBitmap[i] = char(255);
+#endif
 }
 
 void ogl::selectBitmapFont(int index)
@@ -1206,12 +1289,21 @@ void ogl::selectBitmapFont(int index)
 
 void ogl::freeBitmapFonts()
 {
+#ifdef NEW_OPENGL
+    for (int i = 0; i < 3; i++)
+    {
+        mgl::destroyBitmapFont(_modernBitmapFonts[i]);
+        oglFonts[i].fontBase = 0;
+        oglFonts[i].fontHeight = 0;
+    }
+#else
     int lfontIndex = 0;
     while (oglFonts[lfontIndex].fontHeight != 0)
     {
         glDeleteLists(oglFonts[lfontIndex].fontBase + 32, 96);
         lfontIndex++;
     }
+#endif
 }
 
 int ogl::getFontHeight()
@@ -1237,9 +1329,22 @@ int ogl::getInterline()
 
 void ogl::loadOutlineFont(const int* fontData, const float* fontVertices)
 {
-    outlineFontBase = glGenLists(256); // Storage For 96 Characters
     for (int i = 0; i < 256; i++)
         outlineFontSizes[i] = 0.0;
+
+#ifdef NEW_OPENGL
+    // The character triangles are kept in vertex arrays instead of one display
+    // list per character (see modernGL/mglText.cpp).
+    outlineFontBase = 1; // any non-zero value means "font loaded"
+    if (mgl::buildOutlineFont(fontData, fontVertices, _modernOutlineFont))
+    {
+        for (int i = 32; i < 128; i++)
+            outlineFontSizes[i] = (double)_modernOutlineFont.glyphs[i].advance;
+    }
+    else
+        outlineFontBase = 0;
+#else
+    outlineFontBase = glGenLists(256); // Storage For 96 Characters
     int p = 0;
     for (int letter = 32; letter < 32 + 96; letter++)
     {
@@ -1258,13 +1363,20 @@ void ogl::loadOutlineFont(const int* fontData, const float* fontVertices)
         glTranslated(outlineFontSizes[letter], 0.0, 0.0);
         glEndList();
     }
+#endif
+
     outlineFontHeight = 1.0;
     outlineFontCenter = 0.275;
 }
 
 void ogl::freeOutlineFont()
 {
+#ifdef NEW_OPENGL
+    mgl::destroyOutlineFont(_modernOutlineFont);
+    outlineFontBase = 0;
+#else
     glDeleteLists(outlineFontBase + 32, 96);
+#endif
 }
 
 void ogl::drawOutlineText(const char* txt, const CPose& trOrig, double textHeight, const C4X4Matrix* cameraAbsConfig,
@@ -1391,10 +1503,7 @@ void ogl::drawOutlineText(const char* txt, const CPose& trOrig, double textHeigh
         glEnable(GL_NORMALIZE); // Might be important since normals are also scaled (bad lighting)
         glScaled(textHeight, textHeight, textHeight);
         setMaterialColor(textColor, textColor + 6, textColor + 9);
-        glPushAttrib(GL_LIST_BIT);
-        glListBase(outlineFontBase);
-        glCallLists(l, GL_UNSIGNED_BYTE, text);
-        glPopAttrib();
+        _drawOutlineTextAt(outlineFontBase, text);
 
         glScalef(1.0, 1.0, 1.0); // Reset scaling
         glDisable(GL_NORMALIZE); // Set default again (faster)
@@ -1730,20 +1839,14 @@ void ogl::drawRichText(int posX, int posY, int size, std::string& text, std::vec
                         float tc[3];
                         getRichTextColor(tc);
                         setRichTextColor(secondTextColor);
-                        glRasterPos3i(textP + 1, -1 + pos[1] - oglFonts[fontIndex].fontHeight / 4,
-                                      0); // we have a small vertical correction
-                        glPushAttrib(GL_LIST_BIT);
-                        glListBase(oglFonts[fontIndex].fontBase);
-                        glCallLists((GLsizei)bufferedText.length(), GL_UNSIGNED_BYTE, bufferedText.c_str());
-                        glPopAttrib();
+                        // we have a small vertical correction
+                        _drawTextAt(oglFonts[fontIndex].fontBase, fontIndex, textP + 1,
+                                    -1 + pos[1] - oglFonts[fontIndex].fontHeight / 4, 0, bufferedText.c_str());
                         setRichTextColor(tc); // We restore previous color
                     }
-                    glRasterPos3i(textP, pos[1] - oglFonts[fontIndex].fontHeight / 4,
-                                  0); // we have a small vertical correction
-                    glPushAttrib(GL_LIST_BIT);
-                    glListBase(oglFonts[fontIndex].fontBase);
-                    glCallLists((GLsizei)bufferedText.length(), GL_UNSIGNED_BYTE, bufferedText.c_str());
-                    glPopAttrib();
+                    // we have a small vertical correction
+                    _drawTextAt(oglFonts[fontIndex].fontBase, fontIndex, textP,
+                                pos[1] - oglFonts[fontIndex].fontHeight / 4, 0, bufferedText.c_str());
                     bufferedText.clear();
                 }
                 // Now the icon:
@@ -1812,19 +1915,14 @@ void ogl::drawRichText(int posX, int posY, int size, std::string& text, std::vec
             float tc[3];
             getRichTextColor(tc);
             setRichTextColor(secondTextColor);
-            glRasterPos3i(textP + 1, -1 + pos[1] - oglFonts[fontIndex].fontHeight / 4,
-                          0); // we have a small vertical correction
-            glPushAttrib(GL_LIST_BIT);
-            glListBase(oglFonts[fontIndex].fontBase);
-            glCallLists((GLsizei)bufferedText.length(), GL_UNSIGNED_BYTE, bufferedText.c_str());
-            glPopAttrib();
+            // we have a small vertical correction
+            _drawTextAt(oglFonts[fontIndex].fontBase, fontIndex, textP + 1,
+                        -1 + pos[1] - oglFonts[fontIndex].fontHeight / 4, 0, bufferedText.c_str());
             setRichTextColor(tc); // We restore previous color
         }
-        glRasterPos3i(textP, pos[1] - oglFonts[fontIndex].fontHeight / 4, 0); // we have a small vertical correction
-        glPushAttrib(GL_LIST_BIT);
-        glListBase(oglFonts[fontIndex].fontBase);
-        glCallLists((GLsizei)bufferedText.length(), GL_UNSIGNED_BYTE, bufferedText.c_str());
-        glPopAttrib();
+        // we have a small vertical correction
+        _drawTextAt(oglFonts[fontIndex].fontBase, fontIndex, textP,
+                    pos[1] - oglFonts[fontIndex].fontHeight / 4, 0, bufferedText.c_str());
     }
 }
 

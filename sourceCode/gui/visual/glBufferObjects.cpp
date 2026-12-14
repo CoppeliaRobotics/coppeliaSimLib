@@ -1,5 +1,6 @@
 #include <oGL.h>
 #include <glBufferObjects.h>
+#include <QOpenGLContext>
 #include <vDateTime.h>
 #include <app.h>
 #ifdef SIM_WITH_GUI
@@ -20,9 +21,14 @@ CGlBufferObjects::~CGlBufferObjects()
 
 void CGlBufferObjects::_deleteAllBuffers()
 { // Can only be called by the GUI thread!
+    // Deleting a QOpenGLBuffer releases the GL buffer object, which requires a
+    // current context. During application shutdown the context may already be
+    // gone: calling into it corrupts memory and makes the application crash at
+    // the very end. In that case only the CPU side is freed.
+    const bool hasContext = (QOpenGLContext::currentContext() != nullptr);
     for (std::map<int, SBuffwid>::iterator it = _vertexBuffers.begin(); it != _vertexBuffers.end(); it++)
     {
-        if (it->second.qglBufferInitialized)
+        if (it->second.qglBufferInitialized && hasContext)
             delete it->second.buffer;
         delete it->second.data;
     }
@@ -30,7 +36,7 @@ void CGlBufferObjects::_deleteAllBuffers()
 
     for (std::map<int, SBuffwid>::iterator it = _normalBuffers.begin(); it != _normalBuffers.end(); it++)
     {
-        if (it->second.qglBufferInitialized)
+        if (it->second.qglBufferInitialized && hasContext)
             delete it->second.buffer;
         delete it->second.data;
     }
@@ -38,7 +44,7 @@ void CGlBufferObjects::_deleteAllBuffers()
 
     for (std::map<int, SBuffwid>::iterator it = _texCoordBuffers.begin(); it != _texCoordBuffers.end(); it++)
     {
-        if (it->second.qglBufferInitialized)
+        if (it->second.qglBufferInitialized && hasContext)
             delete it->second.buffer;
         delete it->second.data;
     }
@@ -46,7 +52,7 @@ void CGlBufferObjects::_deleteAllBuffers()
 
     for (std::map<int, SBuffwid>::iterator it = _edgeBuffers.begin(); it != _edgeBuffers.end(); it++)
     {
-        if (it->second.qglBufferInitialized)
+        if (it->second.qglBufferInitialized && hasContext)
             delete it->second.buffer;
         delete it->second.data;
     }
@@ -152,8 +158,17 @@ void CGlBufferObjects::drawTriangles(const float* vertices, int verticesCnt, con
 
     if (_buffersAreSupported && (!forceNotUsingBuffers))
     {
+#ifdef NEW_OPENGL
+        // Client-side vertex arrays do not exist in a core profile: the mesh is
+        // drawn from the VBOs through a VAO instead (see mgl::drawMeshBuffers).
+        mgl::drawMeshBuffers(GL_TRIANGLES, theVertexBuff->buffer->bufferId(),
+                             (theNormalBuff != nullptr) ? theNormalBuff->buffer->bufferId() : 0,
+                             (theTexCoordBuff != nullptr) ? theTexCoordBuff->buffer->bufferId() : 0,
+                             individualVerticesCnt);
+#else
         glDrawArrays(GL_TRIANGLES, 0, individualVerticesCnt);
         //      glDrawElements(GL_TRIANGLES,individualVerticesCnt,GL_UNSIGNED_INT,0);
+#endif
         _unbindVertexBuffer(vertexBufferId[0]);
         if (textureCoords != nullptr)
             _unbindTexCoordBuffer(texCoordBufferId[0]);
@@ -255,8 +270,12 @@ bool CGlBufferObjects::drawEdges(const float* vertices, int verticesCnt, const i
 
     if (_buffersAreSupported && (!forceNotUsingBuffers))
     {
+#ifdef NEW_OPENGL
+        mgl::drawMeshBuffers(GL_LINES, theEdgeBuff->buffer->bufferId(), 0, 0, individualVerticesCnt);
+#else
         glDrawArrays(GL_LINES, 0, individualVerticesCnt);
         //      glDrawElements(GL_LINES,individualVerticesCnt,GL_UNSIGNED_INT,0);
+#endif
         _unbindEdgeBuffer(edgeBufferId[0]);
     }
     else

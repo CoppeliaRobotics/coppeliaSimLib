@@ -58,6 +58,11 @@ void initGl_ifNeeded();
 void initGl_openGLWidget();
 #endif
 void deinitGl_ifNeeded();
+
+// Makes sure every geometry that the modern renderer has queued is on the GPU.
+// Needed before anything that reads the frame buffer directly (glReadPixels());
+// no-op with the old fixed-function renderer.
+void flushGlBatch();
 void increaseVertexBufferRefCnt(int vertexBufferId);
 void decreaseVertexBufferRefCnt(int vertexBufferId);
 void increaseNormalBufferRefCnt(int normalBufferId);

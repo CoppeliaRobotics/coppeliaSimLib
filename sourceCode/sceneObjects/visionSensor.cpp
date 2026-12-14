@@ -500,12 +500,20 @@ void CVisionSensor::_emitDepthChangedEvent(CCbor* thirdPartyEv /*= nullptr*/) co
 
 bool CVisionSensor::getInternalRendering() const
 {
+#ifdef SIM_WITH_GUI
     return (_renderMode < sim_rendermode_povray);
+#else
+    return false;
+#endif
 }
 
 bool CVisionSensor::getApplyExternalRenderedImage() const
 {
+#ifdef SIM_WITH_GUI
     return ((_renderMode == sim_rendermode_povray) || (_renderMode == sim_rendermode_extrenderer) || (_renderMode == sim_rendermode_opengl3) || (_renderMode == sim_rendermode_opengl3colorcoded));
+#else
+    return true;
+#endif
 }
 
 CComposedFilter* CVisionSensor::getComposedFilter() const
@@ -544,7 +552,7 @@ CVisionSensor::~CVisionSensor()
 {
 #ifdef SIM_WITH_GUI
     _removeGlContextAndFboAndTextureObjectIfNeeded();
-    if (_rayTracingTextureName != (unsigned int)-1)
+    if ((_rayTracingTextureName != (unsigned int)-1) && (GuiApp::uiThread != nullptr))
     {
         SUIThreadCommand cmdIn;
         SUIThreadCommand cmdOut;
@@ -1203,7 +1211,7 @@ bool CVisionSensor::detectEntity2(int entityID, bool detectAll,
     return (retVal);
 }
 
-bool CVisionSensor::_extRenderer_prepareView(int extRendererIndex, bool colorCoded)
+bool CVisionSensor::_extRenderer_prepareView(int extRendererIndex, bool colorCoded, bool noShadows)
 { // Set-up the resolution, clear color, camera properties and camera pose:
     bool retVal = App::scenes->pluginContainer->selectExtRenderer(extRendererIndex);
 
@@ -1305,8 +1313,10 @@ bool CVisionSensor::_extRenderer_prepareView(int extRendererIndex, bool colorCod
         data[28] = GuiApp::mainWindow->openglWidget;
 #endif
     int cdh = 0;
+    if (noShadows)
+        cdh = cdh | 2;
     if (colorCoded)
-        cdh = 1;
+        cdh = 1 | 2;
     data[29] = &cdh;
     App::scenes->pluginContainer->extRenderer(sim_message_eventcallback_extrenderer_start, data);
     return (retVal);
@@ -1477,7 +1487,23 @@ bool CVisionSensor::renderForDetection(int entityID, bool detectAll,
     }
     else
     {
-        retVal = _extRenderer_prepareView(_renderMode - sim_rendermode_povray, _renderMode == sim_rendermode_opengl3colorcoded);
+        int m = _renderMode - sim_rendermode_povray;
+        bool cc = _renderMode == sim_rendermode_opengl3colorcoded;
+        bool noShadows = false;
+#ifndef SIM_WITH_GUI
+        if (_renderMode == sim_rendermode_opengl)
+        {
+            m = sim_rendermode_opengl3 - sim_rendermode_povray;
+            cc = false;
+            noShadows = true;
+        }
+        else if (_renderMode == sim_rendermode_colorcoded)
+        {
+            m = sim_rendermode_opengl3colorcoded - sim_rendermode_povray;
+            cc = true;
+        }
+#endif
+        retVal = _extRenderer_prepareView(m, cc, noShadows);
         _extRenderer_prepareLights();
     }
 
@@ -1486,13 +1512,15 @@ bool CVisionSensor::renderForDetection(int entityID, bool detectAll,
     _currentViewSize[0] = _resolution[0];
     _currentViewSize[1] = _resolution[1];
 
-    if ((_renderMode == sim_rendermode_povray) || (_renderMode == sim_rendermode_opengl3) || (_renderMode == sim_rendermode_opengl3colorcoded))
+    //if ((_renderMode == sim_rendermode_povray) || (_renderMode == sim_rendermode_opengl3) || (_renderMode == sim_rendermode_opengl3colorcoded))
+    if (!getInternalRendering())
         setFrustumCullingTemporarilyDisabled(true); // important with ray-tracers and similar
 
     // Draw objects:
     _drawObjects(entityID, detectAll, entityIsModelAndRenderAllVisibleModelAlsoNonRenderableObjects, hideEdgesIfModel, overrideRenderableFlagsForNonCollections);
 
-    if ((_renderMode == sim_rendermode_povray) || (_renderMode == sim_rendermode_opengl3) || (_renderMode == sim_rendermode_opengl3colorcoded))
+    //if ((_renderMode == sim_rendermode_povray) || (_renderMode == sim_rendermode_opengl3) || (_renderMode == sim_rendermode_opengl3colorcoded))
+    if (!getInternalRendering())
         setFrustumCullingTemporarilyDisabled(false); // important with ray-tracers and similar
 
 #ifdef SIM_WITH_GUI
@@ -3348,7 +3376,7 @@ void CVisionSensor::lookAt(CSView* viewObject, int viewPos[2], int viewSize[2])
         else
         {
             _startTextureDisplay(_contextFboAndTexture->textureObject, false, 0, false, false);
-            if (_rayTracingTextureName != (unsigned int)-1)
+            if ((_rayTracingTextureName != (unsigned int)-1) && (GuiApp::uiThread != nullptr))
             {
                 SUIThreadCommand cmdIn;
                 SUIThreadCommand cmdOut;

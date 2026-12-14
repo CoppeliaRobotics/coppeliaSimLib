@@ -20,6 +20,26 @@ USES_QGLWIDGET {
 } else {
 }
 
+# ---------------------------------------------------------------------------
+# Modern, shader based OpenGL back-end.
+#
+# When this is enabled the OpenGL 1.x fixed-function pipeline is replaced by a
+# GLSL 3.30 renderer that works in an OpenGL 3.3 core profile (which is the only
+# flavour of OpenGL that Qt 6 offers), see sourceCode/gui/visual/modernGL/.
+# All the historical drawing code is kept and is still compiled: it is routed to
+# the new renderer through the redirections in modernGL/mglCompat.h.
+#
+# The modern renderer is opt-in: pass CONFIG+=NEW_OPENGL on the qmake command
+# line, e.g.  qmake coppeliaSimLibPro.pro CONFIG+=NEW_OPENGL
+# By default the historical fixed-function renderer is used.
+# ---------------------------------------------------------------------------
+NEW_OPENGL {
+    DEFINES += NEW_OPENGL
+    # The QGLWidget based path cannot provide a core profile context.
+    CONFIG -= USES_QGLWIDGET
+    DEFINES -= USES_QGLWIDGET
+}
+
 CONFIG += shared plugin debug_and_release
 CONFIG += c++17
 
@@ -616,6 +636,18 @@ WITH_GUI {
         $$PWD/sourceCode/gui/visual/oglExt.h \
         $$PWD/sourceCode/gui/visual/glBufferObjects.h \
 
+    # Modern (shader based) OpenGL back-end. The sources are listed
+    # unconditionally so that the IDE sees them; they only contain code when
+    # NEW_OPENGL is defined.
+    HEADERS += $$PWD/sourceCode/gui/visual/modernGL/mglCompat.h \
+        $$PWD/sourceCode/gui/visual/modernGL/mglInternal.h \
+        $$PWD/sourceCode/gui/visual/modernGL/mglShaders.h \
+
+    SOURCES += $$PWD/sourceCode/gui/visual/modernGL/mglCore.cpp \
+        $$PWD/sourceCode/gui/visual/modernGL/mglState.cpp \
+        $$PWD/sourceCode/gui/visual/modernGL/mglText.cpp \
+        $$PWD/sourceCode/gui/visual/modernGL/mglPicking.cpp \
+
     HEADERS += $$PWD/sourceCode/gui/dialogs/qdlglayers.h \
         $$PWD/sourceCode/gui/dialogs/qdlgavirecorder.h \
         $$PWD/sourceCode/gui/dialogs/qdlgabout.h \
@@ -1012,8 +1044,14 @@ WITH_GUI {
         $$PWD/sourceCode/gui/sceneObjects/visionSensorObjectRelated/visionSensorGlStuff.cpp \
 
     SOURCES += $$PWD/sourceCode/gui/visual/oGL.cpp \
-        $$PWD/sourceCode/gui/visual/oglExt.cpp \
         $$PWD/sourceCode/gui/visual/glBufferObjects.cpp \
+
+    # The old fixed-function back-end talks to the FBO extension API through
+    # this loader. The modern renderer uses Qt classes (QOpenGLFramebufferObject,
+    # QOpenGLContext, QOffscreenSurface) instead, so the loader is excluded there.
+    !NEW_OPENGL {
+        SOURCES += $$PWD/sourceCode/gui/visual/oglExt.cpp \
+    }
 
     SOURCES += $$PWD/sourceCode/gui/dialogs/qdlgsettings.cpp \
         $$PWD/sourceCode/gui/dialogs/qdlglayers.cpp \

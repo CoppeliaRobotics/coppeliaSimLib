@@ -5,6 +5,9 @@
 #ifdef SIM_WITH_GUI
 #include <guiApp.h>
 #endif
+#ifdef NEW_OPENGL
+#include <modernGL/mglCompat.h>
+#endif
 
 std::vector<QOpenGLContext*> COffscreenGlContext::_allQtContexts;
 #ifdef USES_QGLWIDGET
@@ -194,6 +197,11 @@ COffscreenGlContext::~COffscreenGlContext()
 bool COffscreenGlContext::makeCurrent()
 {
     TRACE_INTERNAL;
+#ifdef NEW_OPENGL
+    // Everything that was queued for the previous context/target must be drawn
+    // before the context switch.
+    mgl::flush();
+#endif
     if (_offscreenType == QT_OFFSCREEN_TP)
     {
         _qContext->makeCurrent(_qOffscreenSurface);
@@ -212,6 +220,9 @@ bool COffscreenGlContext::makeCurrent()
 bool COffscreenGlContext::doneCurrent()
 {
     TRACE_INTERNAL;
+#ifdef NEW_OPENGL
+    mgl::flush();
+#endif
     if (_offscreenType == QT_OFFSCREEN_TP)
     {
         _qContext->doneCurrent();

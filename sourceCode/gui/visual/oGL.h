@@ -10,6 +10,13 @@
 #include <QOpenGLWidget>
 #endif
 
+#ifdef NEW_OPENGL
+// Shader based replacement of the OpenGL 1.x fixed-function pipeline.
+// This also installs the redirections of glBegin()/glEnable()/glMaterial*()/
+// ... onto the modern back-end. See modernGL/mglCompat.h.
+#include <modernGL/mglCompat.h>
+#endif
+
 struct SOglFont
 {
     std::string fontName;
@@ -189,11 +196,15 @@ class ogl
 
   private:
     static void drawText(std::string t);
+#ifndef NEW_OPENGL
     static void setTextPosition(double x, double y, double z);
+#endif
 
     static bool colorsLocked;
     static int fontIndex;
-    static char opacBitmap[10000];
+#ifndef NEW_OPENGL
+    static char opacBitmap[10000]; // only used by the display list font path
+#endif
 
     static unsigned int outlineFontBase;
     static double outlineFontSizes[256];

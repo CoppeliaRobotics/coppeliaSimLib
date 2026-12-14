@@ -30,7 +30,9 @@
 #include <QLabel>
 #include <QWindow>
 //#include <Qsci/qsciscintilla.h> // put this before glx.h
-#ifdef LIN_SIM
+#if defined(LIN_SIM) && !defined(NEW_OPENGL)
+// glx.h pulls in <GL/gl.h>; that must not happen after the fixed-function
+// redirections of the modern renderer have been installed (see oGL.h).
 #include <GL/glx.h>
 // Following since those macros are defined by Qt and XLib:
 #undef None
@@ -151,6 +153,13 @@ CMainWindow::CMainWindow(int operationalUiParts)
 
     // --- OpenGl widget ---
     openglWidget = new COpenglWidget();
+
+#ifdef NEW_OPENGL
+    // The modern renderer draws into its own frame buffers and does not provide
+    // quad-buffered stereo: exclude the whole fixed-function stereo path.
+    if (App::userSettings->stereoDist > 0.0)
+        App::logMsg(sim_verbosity_errors, "stereo (OpenGL) is not available with the modern renderer.");
+#else
     if (App::userSettings->stereoDist > 0.0)
     {
         if (openglWidget->format().stereo())
@@ -162,6 +171,7 @@ CMainWindow::CMainWindow(int operationalUiParts)
         else
             App::logMsg(sim_verbosity_errors, "could not enable stereo (OpenGL).");
     }
+#endif
 #ifdef LIN_SIM
     std::string msg("if CoppeliaSim crashes now, try to install libgl1-mesa-dev on your system:");
     msg += "\n    >sudo apt install libgl1-mesa-dev";
@@ -752,12 +762,18 @@ void CMainWindow::renderScene()
                         oglSurface->render(_currentCursor, _mouseButtonsState, mp, nullptr);
                     else
                     {
+#ifdef NEW_OPENGL
+                        // Unreachable: quad-buffered stereo is disabled for the modern
+                        // renderer in the constructor (see _hasStereo).
+                        oglSurface->render(_currentCursor, _mouseButtonsState, mp, nullptr);
+#else
                         _leftEye = true;
                         glDrawBuffer(GL_BACK_LEFT);
                         oglSurface->render(_currentCursor, _mouseButtonsState, mp, nullptr);
                         _leftEye = false;
                         glDrawBuffer(GL_BACK_RIGHT);
                         oglSurface->render(_currentCursor, _mouseButtonsState, mp, nullptr);
+#endif
                     }
 
                     previousDisplayWasEnabled = 0;
@@ -799,6 +815,11 @@ void CMainWindow::renderScene()
                     (openglWidget != nullptr)) // condition added on 31/1/2012... might help because some VMWare
                                                // installations crash when disabling the rendering
                 {
+#ifdef NEW_OPENGL
+                    // The modern renderer batches its geometry: it has to be
+                    // drawn before the context goes away.
+                    mgl::flush();
+#endif
 #ifdef USES_QGLWIDGET
                     openglWidget->swapBuffers();
                     openglWidget->doneCurrent();
