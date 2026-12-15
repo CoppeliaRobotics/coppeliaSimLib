@@ -1,4 +1,5 @@
 #include <methods.h>
+#include <simLib/simEnums.h>
 #include <functional>
 #include <interfaceStackNull.h>
 #include <interfaceStackBool.h>
@@ -4076,7 +4077,7 @@ std::string _method_getImage(int targetObj, CScript* currentScript, const CInter
             });
             if (errMsg.empty())
             {
-                auto rmValue = magic_enum::enum_cast<renderMode>(rendMode.c_str());
+                auto rmValue = simEnums::cast<renderMode>(rendMode.c_str());
                 if (rmValue.has_value())
                 {
                     int rm = static_cast<int>(*rmValue);
@@ -5718,7 +5719,7 @@ std::string _method_createLight(int targetObj, CScript* currentScript, const CIn
         map->fetchStringFromKey("light.type", t, &errMsg);
         if (errMsg.size() == 0)
         {
-            auto value = magic_enum::enum_cast<lightType>(t);
+            auto value = simEnums::cast<lightType>(t);
             if (value.has_value())
             {
                 int lightType = static_cast<int>(*value);
@@ -9065,7 +9066,7 @@ std::string _method_getEnumInfo(int targetObj, CScript* currentScript, const CIn
         using MapFn = std::map<int, std::string>(*)();
         std::map<std::string, MapFn> builder_map;
 
-        #define X(type) builder_map.emplace(#type, []() { return buildEnumToStringMap<type>(); });
+        #define X(type) builder_map.emplace(#type, []() { return simEnums::toStringMap<type>(); });
         SIM_ENUM_TYPES
         #undef X
 
@@ -9730,4 +9731,3 @@ std::string _method_getMethodDocumentation(int targetObj, CScript* currentScript
     }
     return errMsg;
 }
-

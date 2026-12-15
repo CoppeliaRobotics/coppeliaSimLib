@@ -2,7 +2,6 @@ TARGET = coppeliaSim
 TEMPLATE = lib
 DEFINES += COPPELIASIM
 DEFINES += SIM_MATH_DOUBLE # math and vector classes
-DEFINES += MAGIC_ENUM_RANGE_MAX=1000
 
 #DEFINES += HAS_DRAKE
 
@@ -189,7 +188,6 @@ INCLUDEPATH += $$BOOST_INCLUDEPATH
 INCLUDEPATH += $$LUA_INCLUDEPATH
 INCLUDEPATH += $$EIGEN_INCLUDEPATH
 INCLUDEPATH += $$EIGEN_INCLUDEPATH
-INCLUDEPATH += $$MAGIC_ENUM_PATH
 LIBS += $$LUA_LIBS
 LIBS += $$TINYXML2_LIBS
 INCLUDEPATH += $$QSCINTILLA_INCLUDEPATH # somehow required to avoid a crash on exit (Windows), when copy was used in the code editor...
@@ -364,6 +362,7 @@ HEADERS += $$PWD/../programming/include/simMath/mathDefines.h \
     $$PWD/sourceCode/various/simMainHeader.h
 
 HEADERS += $$PWD/../programming/include/simLib/simConst.h \
+    $$PWD/../programming/include/simLib/simEnums.h \
     $$PWD/../programming/include/simLib/simTypes.h \
 
 HEADERS += $$PWD/sourceCode/backwardCompatibility/kinematics/ikGroup_old.h \

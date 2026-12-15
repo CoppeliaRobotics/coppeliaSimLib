@@ -34,14 +34,6 @@ endif()
 find_package(Eigen3 REQUIRED)
 find_package(Boost REQUIRED)
 
-FetchContent_Declare(
-    magic_enum
-    GIT_REPOSITORY https://github.com/Neargye/magic_enum
-    GIT_TAG        v0.9.8
-)
-FetchContent_MakeAvailable(magic_enum)
-add_compile_definitions(MAGIC_ENUM_RANGE_MAX=1000)
-
 set(WITH_QSCINTILLA true CACHE BOOL "Link QScintilla library (you'll need to set QSCINTILLA_DIR, QSCINTILLA_SHARED_LIBRARY and QSCINTILLA_LINK_LIBRARY variables)")
 if(WITH_QSCINTILLA)
     set(QSCINTILLA_DIR NOTFOUND CACHE PATH "Path to the QScintilla directory")
@@ -767,7 +759,6 @@ add_dependencies(coppeliaSim generate_propertiesAndMethods_h)
 target_include_directories(coppeliaSim BEFORE PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/")
 
 
-target_link_libraries(coppeliaSim magic_enum::magic_enum)
 target_link_libraries(coppeliaSim Boost::boost)
 target_link_libraries(coppeliaSim Eigen3::Eigen)
 target_link_libraries(coppeliaSim tinyxml2::tinyxml2)

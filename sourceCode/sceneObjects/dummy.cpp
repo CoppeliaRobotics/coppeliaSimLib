@@ -1,4 +1,5 @@
 #include <simInternal.h>
+#include <simLib/simEnums.h>
 #include <simStrings.h>
 #include <utils.h>
 #include <dummy.h>
@@ -1136,16 +1137,16 @@ int CDummy::getDummyType() const
 std::string CDummy::getDummyTypeStr() const
 {
     std::string retVal = "invalidEnum";
-    auto enum_value = magic_enum::enum_cast<dummyType>(_linkType);
+    auto enum_value = simEnums::cast<dummyType>(_linkType);
     if (enum_value.has_value())
-        retVal = magic_enum::enum_name(enum_value.value()).data();
+        retVal = simEnums::name(enum_value.value()).data();
     return retVal;
 }
 
 bool CDummy::setDummyTypeStr(const std::string& t, bool check)
 {
     bool retVal = false;
-    auto value = magic_enum::enum_cast<dummyType>(t);
+    auto value = simEnums::cast<dummyType>(t);
     if (value.has_value())
         retVal = setDummyType(static_cast<int>(*value), check);
     return retVal;

@@ -6,7 +6,6 @@
 #include <QVariantMap>
 #include <QJsonObject>
 #include <QJsonDocument>
-#include <magic_enum/magic_enum.hpp>
 
 struct PropertyInfo {
     QVariantMap map;
@@ -25,15 +24,6 @@ struct SProperty {
     int flags;
     const PropertyInfo info;
 };
-
-template<typename T>
-std::map<int, std::string> buildEnumToStringMap()
-{
-    std::map<int, std::string> enum_to_string;
-    for (auto [enum_val, name_view] : magic_enum::enum_entries<T>())
-        enum_to_string.emplace(static_cast<int>(enum_val), std::string(name_view));
-    return enum_to_string;
-}
 
 #define CUSTOMDATAPREFIX "customData"
 #define CUSTOMDATAPREFIXDOT CUSTOMDATAPREFIX "."

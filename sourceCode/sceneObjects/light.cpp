@@ -1,4 +1,5 @@
 #include <light.h>
+#include <simLib/simEnums.h>
 #include <simInternal.h>
 #include <tt.h>
 #include <simStrings.h>
@@ -312,9 +313,9 @@ int CLight::getLightType() const
 std::string CLight::getLightTypeStr() const
 {
     std::string retVal = "invalidEnum";
-    auto enum_value = magic_enum::enum_cast<lightType>(_lightType);
+    auto enum_value = simEnums::cast<lightType>(_lightType);
     if (enum_value.has_value())
-        retVal = magic_enum::enum_name(enum_value.value()).data();
+        retVal = simEnums::name(enum_value.value()).data();
     return retVal;
 }
 

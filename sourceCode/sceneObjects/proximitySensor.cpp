@@ -1,4 +1,5 @@
 #include <simInternal.h>
+#include <simLib/simEnums.h>
 #include <proximitySensor.h>
 #include <tt.h>
 #include <proxSensorRoutine.h>
@@ -1211,9 +1212,9 @@ int CProxSensor::getSensorType() const
 std::string CProxSensor::getSensorTypeStr() const
 {
     std::string retVal = "invalidEnum";
-    auto enum_value = magic_enum::enum_cast<proximitySensorType>(sensorType);
+    auto enum_value = simEnums::cast<proximitySensorType>(sensorType);
     if (enum_value.has_value())
-        retVal = magic_enum::enum_name(enum_value.value()).data();
+        retVal = simEnums::name(enum_value.value()).data();
     return retVal;
 }
 

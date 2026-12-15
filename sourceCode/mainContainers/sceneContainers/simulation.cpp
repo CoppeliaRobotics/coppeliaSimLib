@@ -1,4 +1,5 @@
 #include <simInternal.h>
+#include <simLib/simEnums.h>
 #include <simulation.h>
 #include <graph.h>
 #include <tt.h>
@@ -1606,9 +1607,9 @@ int CSimulation::getStringProperty(const char* pName, std::string& pState) const
     if (strcmp(pName, prop(PropScene::simulationState).name) == 0)
     { // Enum
         retVal = sim_propertyret_ok;
-        auto enum_value = magic_enum::enum_cast<simulationState>(_simulationState);
+        auto enum_value = simEnums::cast<simulationState>(_simulationState);
         if (enum_value.has_value())
-            pState = magic_enum::enum_name(enum_value.value()).data();
+            pState = simEnums::name(enum_value.value()).data();
         else
             retVal = sim_propertyret_invalidvalue;
     }

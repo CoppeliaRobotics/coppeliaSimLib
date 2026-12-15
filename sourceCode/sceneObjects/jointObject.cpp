@@ -1,4 +1,5 @@
 #include <jointObject.h>
+#include <simLib/simEnums.h>
 #include <tt.h>
 #include <simInternal.h>
 #include <linMotionRoutines.h>
@@ -4610,9 +4611,9 @@ int CJoint::getJointType() const
 std::string CJoint::getJointTypeStr() const
 {
     std::string retVal = "invalidEnum";
-    auto enum_value = magic_enum::enum_cast<jointType>(_jointType);
+    auto enum_value = simEnums::cast<jointType>(_jointType);
     if (enum_value.has_value())
-        retVal = magic_enum::enum_name(enum_value.value()).data();
+        retVal = simEnums::name(enum_value.value()).data();
     return retVal;
 }
 
@@ -5655,7 +5656,7 @@ int CJoint::setStringProperty(const char* ppName, const std::string& pState)
         else if (_pName == prop(PropJoint::dynCtrlMode).name)
         { // Enum
             retVal = sim_propertyret_ok;
-            auto value = magic_enum::enum_cast<jointDynamicsCtrlMode>(pState.c_str());
+            auto value = simEnums::cast<jointDynamicsCtrlMode>(pState.c_str());
             if (value.has_value())
                 setDynCtrlMode(static_cast<int>(*value));
             else
@@ -5664,7 +5665,7 @@ int CJoint::setStringProperty(const char* ppName, const std::string& pState)
         else if (_pName == prop(PropJoint::jointMode).name)
         { // Enum
             retVal = sim_propertyret_ok;
-            auto value = magic_enum::enum_cast<jointMode>(pState.c_str());
+            auto value = simEnums::cast<jointMode>(pState.c_str());
             if (value.has_value())
                 setJointMode(static_cast<int>(*value));
             else
@@ -5694,18 +5695,18 @@ int CJoint::getStringProperty(const char* ppName, std::string& pState) const
         else if (_pName == prop(PropJoint::dynCtrlMode).name)
         { // Enum
             retVal = sim_propertyret_ok;
-            auto enum_value = magic_enum::enum_cast<jointDynamicsCtrlMode>(_dynCtrlMode);
+            auto enum_value = simEnums::cast<jointDynamicsCtrlMode>(_dynCtrlMode);
             if (enum_value.has_value())
-                pState = magic_enum::enum_name(enum_value.value()).data();
+                pState = simEnums::name(enum_value.value()).data();
             else
                 retVal = sim_propertyret_invalidvalue;
         }
         else if (_pName == prop(PropJoint::jointMode).name)
         { // Enum
             retVal = sim_propertyret_ok;
-            auto enum_value = magic_enum::enum_cast<jointMode>(_jointMode);
+            auto enum_value = simEnums::cast<jointMode>(_jointMode);
             if (enum_value.has_value())
-                pState = magic_enum::enum_name(enum_value.value()).data();
+                pState = simEnums::name(enum_value.value()).data();
             else
                 retVal = sim_propertyret_invalidvalue;
         }

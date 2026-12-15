@@ -1,4 +1,5 @@
 #include <simInternal.h>
+#include <simLib/simEnums.h>
 #include <simStrings.h>
 #include <utils.h>
 #include <scriptObject.h>
@@ -162,9 +163,9 @@ void CScriptObject::pushNakedGenesisEvents(CCbor* ev /*= nullptr*/)
         ev->appendKeyDouble(prop(PropScriptObject::size).name, _scriptSize);
         ev->appendKeyHandle(prop(PropScriptObject::script).name, -1); // because 'naked'
         std::string st;
-        auto enum_value = magic_enum::enum_cast<scriptType>(nakedScript->getScriptType());
+        auto enum_value = simEnums::cast<scriptType>(nakedScript->getScriptType());
         if (enum_value.has_value())
-            st = magic_enum::enum_name(enum_value.value()).data();
+            st = simEnums::name(enum_value.value()).data();
         ev->appendKeyText(prop(PropScriptObject::type).name, st.c_str());
         CSceneObject::pushNakedGenesisEvents(ev);
         App::scenes->pushEvent();
@@ -718,9 +719,9 @@ int CScriptObject::getStringProperty(const char* ppName, std::string& pState) co
         if (strcmp(prop(PropScriptObject::type).name, ppName) == 0)
         {
             retVal = sim_propertyret_ok;
-            auto enum_value = magic_enum::enum_cast<scriptType>(nakedScript->getScriptType());
+            auto enum_value = simEnums::cast<scriptType>(nakedScript->getScriptType());
             if (enum_value.has_value())
-                pState = magic_enum::enum_name(enum_value.value()).data();
+                pState = simEnums::name(enum_value.value()).data();
             else
                 retVal = sim_propertyret_invalidvalue;
         }

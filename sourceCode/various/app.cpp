@@ -1,4 +1,5 @@
 #include <app.h>
+#include <simLib/simEnums.h>
 #include <vThread.h>
 #include <utils.h>
 #include <simStrings.h>
@@ -258,7 +259,7 @@ void App::init(const char* appDir, int)
     // -------------------------------------------------
     using MapFn = std::map<int, std::string>(*)();
     std::map<std::string, MapFn> builder_map;
-    #define X(type) builder_map.emplace(#type, []() { return buildEnumToStringMap<type>(); });
+    #define X(type) builder_map.emplace(#type, []() { return simEnums::toStringMap<type>(); });
     SIM_ENUM_TYPES
     #undef X
     for (const auto& [name, mapF] : builder_map)
@@ -2681,27 +2682,27 @@ int App::getStringProperty_t(int64_t target, const char* ppName, std::string& pS
             else if (strcmp(pName, prop(PropApp::platform).name) == 0)
             { // Enum
                 retVal = sim_propertyret_ok;
-                auto enum_value = magic_enum::enum_cast<platform>(getPlatform());
+                auto enum_value = simEnums::cast<platform>(getPlatform());
                 if (enum_value.has_value())
-                    pState = magic_enum::enum_name(enum_value.value()).data();
+                    pState = simEnums::name(enum_value.value()).data();
                 else
                     retVal = sim_propertyret_invalidvalue;
             }
             else if (strcmp(pName, prop(PropApp::flavor).name) == 0)
             { // Enum
                 retVal = sim_propertyret_ok;
-                auto enum_value = magic_enum::enum_cast<appFlavor>(SIM_FL);
+                auto enum_value = simEnums::cast<appFlavor>(SIM_FL);
                 if (enum_value.has_value())
-                    pState = magic_enum::enum_name(enum_value.value()).data();
+                    pState = simEnums::name(enum_value.value()).data();
                 else
                     retVal = sim_propertyret_invalidvalue;
             }
             else if (strcmp(pName, prop(PropApp::headlessMode).name) == 0)
             { // Enum
                 retVal = sim_propertyret_ok;
-                auto enum_value = magic_enum::enum_cast<headlessMode>(getHeadlessMode());
+                auto enum_value = simEnums::cast<headlessMode>(getHeadlessMode());
                 if (enum_value.has_value())
-                    pState = magic_enum::enum_name(enum_value.value()).data();
+                    pState = simEnums::name(enum_value.value()).data();
                 else
                     retVal = sim_propertyret_invalidvalue;
             }

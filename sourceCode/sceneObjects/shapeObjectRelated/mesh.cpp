@@ -1,4 +1,5 @@
 #include <mesh.h>
+#include <simLib/simEnums.h>
 #include <global.h>
 #include <tt.h>
 #include <meshRoutines.h>
@@ -3149,7 +3150,7 @@ int CMesh::setStringProperty_mesh(const char* ppName, const std::string& pState,
     else if ((strcmp(pName, prop(PropMesh::textureApplyMode).name) == 0) && (_textureProperty != nullptr))
     { // Enum
         retVal = sim_propertyret_ok;
-        auto value = magic_enum::enum_cast<textureApplyMode>(pState.c_str());
+        auto value = simEnums::cast<textureApplyMode>(pState.c_str());
         if (value.has_value())
             setTextureApplyMode(static_cast<int>(*value));
         else
@@ -3174,18 +3175,18 @@ int CMesh::getStringProperty_mesh(const char* ppName, std::string& pState, const
         else if (strcmp(pName, prop(PropMesh::textureApplyMode).name) == 0)
         { // Enum
             retVal = sim_propertyret_ok;
-            auto enum_value = magic_enum::enum_cast<textureApplyMode>(getTextureApplyMode());
+            auto enum_value = simEnums::cast<textureApplyMode>(getTextureApplyMode());
             if (enum_value.has_value())
-                pState = magic_enum::enum_name(enum_value.value()).data();
+                pState = simEnums::name(enum_value.value()).data();
             else
                 retVal = sim_propertyret_invalidvalue;
         }
         else if (strcmp(pName, prop(PropMesh::primitiveType).name) == 0)
         { // Enum
             retVal = sim_propertyret_ok;
-            auto enum_value = magic_enum::enum_cast<primitiveType>(_purePrimitive);
+            auto enum_value = simEnums::cast<primitiveType>(_purePrimitive);
             if (enum_value.has_value())
-                pState = magic_enum::enum_name(enum_value.value()).data();
+                pState = simEnums::name(enum_value.value()).data();
             else
                 retVal = sim_propertyret_invalidvalue;
         }

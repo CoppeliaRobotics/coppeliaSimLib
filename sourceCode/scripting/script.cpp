@@ -1,4 +1,5 @@
 #include <script.h>
+#include <simLib/simEnums.h>
 #include <tt.h>
 #include <utils.h>
 #include <vDateTime.h>
@@ -1384,9 +1385,9 @@ int CScript::getScriptType() const
 std::string CScript::getScriptTypeStr() const
 {
     std::string retVal = "invalidEnum";
-    auto enum_value = magic_enum::enum_cast<scriptType>(_scriptType);
+    auto enum_value = simEnums::cast<scriptType>(_scriptType);
     if (enum_value.has_value())
-        retVal = magic_enum::enum_name(enum_value.value()).data();
+        retVal = simEnums::name(enum_value.value()).data();
     return retVal;
 }
 
@@ -4899,7 +4900,7 @@ int CScript::setStringProperty(const char* pName, const std::string& pState)
     else if (strcmp(prop(PropScript::execPriority).name, pName) == 0)
     { // Enum
         retVal = sim_propertyret_ok;
-        auto value = magic_enum::enum_cast<scriptExecOrder>(pState.c_str());
+        auto value = simEnums::cast<scriptExecOrder>(pState.c_str());
         if (value.has_value())
             setScriptExecPriority(static_cast<int>(*value));
         else
@@ -4956,18 +4957,18 @@ int CScript::getStringProperty(const char* pName, std::string& pState) const
         else if (strcmp(prop(PropScript::execPriority).name, pName) == 0)
         { // Enum
             retVal = sim_propertyret_ok;
-            auto enum_value = magic_enum::enum_cast<scriptExecOrder>(getScriptExecPriority());
+            auto enum_value = simEnums::cast<scriptExecOrder>(getScriptExecPriority());
             if (enum_value.has_value())
-                pState = magic_enum::enum_name(enum_value.value()).data();
+                pState = simEnums::name(enum_value.value()).data();
             else
                 retVal = sim_propertyret_invalidvalue;
         }
         else if (strcmp(prop(PropScript::scriptState).name, pName) == 0)
         { // Enum
             retVal = sim_propertyret_ok;
-            auto enum_value = magic_enum::enum_cast<scriptState>(getScriptStateEnum());
+            auto enum_value = simEnums::cast<scriptState>(getScriptStateEnum());
             if (enum_value.has_value())
-                pState = magic_enum::enum_name(enum_value.value()).data();
+                pState = simEnums::name(enum_value.value()).data();
             else
                 retVal = sim_propertyret_invalidvalue;
         }
