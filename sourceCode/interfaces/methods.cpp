@@ -9063,20 +9063,20 @@ std::string _method_getEnumInfo(int targetObj, CScript* currentScript, const CIn
     {
         std::string enumT = fetchText(inStack, 0);
 
-        using MapFn = std::map<int, std::string>(*)();
+        using MapFn = std::vector<simEnums::NameValuePair>(*)();
         std::map<std::string, MapFn> builder_map;
 
-        #define X(type) builder_map.emplace(#type, []() { return simEnums::toStringMap<type>(); });
+        #define X(type) builder_map.emplace(#type, []() { return simEnums::namesAndValues<type>(); });
         SIM_ENUM_TYPES
         #undef X
 
-        std::map<int, std::string> enum_to_string;
+        std::vector<simEnums::NameValuePair> enumNameValues;
         auto it = builder_map.find(enumT);
         if (it != builder_map.end())
         {
-            enum_to_string = it->second();
+            enumNameValues = it->second();
             CInterfaceStackTable* tbl_strToEnum = new CInterfaceStackTable();
-            for (const auto& [value, name] : enum_to_string)
+            for (const auto& [name, value] : enumNameValues)
                 tbl_strToEnum->appendMapObject_int32(name.c_str(), value);
             outStack->pushObjectOntoStack(tbl_strToEnum);
         }

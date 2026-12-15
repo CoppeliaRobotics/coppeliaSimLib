@@ -935,7 +935,7 @@ const SLuaVariables simLuaVariables[] = {
     {"sim.verbosity_trace", sim_verbosity_trace},
     {"sim.verbosity_tracelua", sim_verbosity_tracelua},
     {"sim.verbosity_traceall", sim_verbosity_traceall},
-    {"sim.verbosity_default", sim_verbosity_dflt},
+    {"sim.verbosity_default", sim_verbosity_default},
     {"sim.verbosity_undecorated", sim_verbosity_undecorated},
     {"sim.verbosity_onlyterminal", sim_verbosity_onlyterminal},
     {"sim.verbosity_once", sim_verbosity_once},

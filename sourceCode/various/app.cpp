@@ -41,7 +41,7 @@ CUserSettings* App::userSettings = nullptr;
 CFolderSystem* App::folders = nullptr;
 CSceneContainer* App::scenes = nullptr;
 CScene* App::scene = nullptr;
-int App::_consoleVerbosity = sim_verbosity_dflt;
+int App::_consoleVerbosity = sim_verbosity_default;
 int App::_statusbarVerbosity = sim_verbosity_msgs;
 int App::_dlgVerbosity = sim_verbosity_infos;
 int App::_exitCode = 0;
@@ -482,7 +482,7 @@ void App::cleanup()
     _consoleMsgsFilename = "debugLog.txt";
     _startupScriptString.clear();
     _consoleLogFilterStr.clear();
-    _consoleVerbosity = sim_verbosity_dflt;
+    _consoleVerbosity = sim_verbosity_default;
     _statusbarVerbosity = sim_verbosity_msgs;
     _dlgVerbosity = sim_verbosity_infos;
 
