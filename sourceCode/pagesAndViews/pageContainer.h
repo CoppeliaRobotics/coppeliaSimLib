@@ -52,6 +52,7 @@ class CPageContainer
 
 #ifdef SIM_WITH_GUI
   public:
+    void associateWithView1(int objectHandle);
     bool processCommand(int commandID, int viewIndex);
     void renderCurrentPage(bool hideWatermark);
     void setActivePage(int pageIndex);

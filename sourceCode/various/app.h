@@ -86,6 +86,8 @@ class App
                        const char* subStr3 = nullptr);
     static void logMsg(int verbosityLevel, const char* msg, int int1, int int2 = 0, int int3 = 0);
     static void logScriptMsg(const CScript* script, int verbosityLevel, const char* msg);
+    static void getStoredMessages(std::vector<std::string>& messages, int user = -1, int verbosity = -1,
+                                  int originScript = -1, double sinceTime = 0.0, bool clear = false);
     static void setStringVerbosity(int what, const char* str);
     static int getConsoleVerbosityEnum(const char* pluginName = nullptr);
     static int getConsoleVerbosity(const char* pluginName = nullptr);
@@ -202,7 +204,7 @@ class App
   private:
     static void _logMsg(const char* originName, int verbosityLevel, const char* msg, const char* subStr1, const char* subStr2 = nullptr, const char* subStr3 = nullptr);
     static void _logMsg(const char* originName, int verbosityLevel, const char* msg, int int1, int int2 = 0, int int3 = 0);
-    static void __logMsg(const char* originName, int verbosityLevel, const char* msg, int consoleVerbosity = -1, int statusbarVerbosity = -1);
+    static void __logMsg(int originScript, const char* originName, int verbosityLevel, const char* msg, int consoleVerbosity = -1, int statusbarVerbosity = -1);
     static bool _consoleLogFilter(const char* msg);
     static std::string _getHtmlEscapedString(const char* str);
     static bool _resolveTarget(int64_t& target);
@@ -236,6 +238,16 @@ class App
     static std::string _consoleLogFilterStr;
     static std::string _startupScriptString;
     static std::map<std::string /*originName*/, std::map<int /*verbosityLevel*/, std::map<std::string /*msg*/, bool>>> _logOnceMessages;
+    struct SStoredMessage
+    {
+        std::string message;
+        int originScript;
+        double msgTime;
+        int realVerbosityLevel;
+        std::map<int /*user*/, bool> clearedForUser;
+    };
+    static std::vector<SStoredMessage> _storedMessages;
+    static VMutex _storedMessagesMutex;
     static std::string _applicationDir;
     static CPersistentDataContainer* _appStorage;
     static std::vector<int> _scriptsToReset;

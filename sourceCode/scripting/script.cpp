@@ -20,7 +20,6 @@
 #include <simFlavor.h>
 #include <luaScriptFunctions.h>
 #include <luaWrapper.h>
-#include <charconv>
 #include <regex>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>

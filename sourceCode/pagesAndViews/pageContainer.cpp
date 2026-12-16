@@ -373,6 +373,17 @@ bool CPageContainer::processCommand(int commandID, int viewIndex)
     return (false);
 }
 
+void CPageContainer::associateWithView1(int objectHandle)
+{
+    CSPage* it = getPage(_activePageIndex);
+    if (it != nullptr)
+    {
+        CSView* v = it->getView(0);
+        if ((v != nullptr) && (v->getLinkedObjectID() == -1))
+            v->setLinkedObjectID(objectHandle, false);
+    }
+}
+
 void CPageContainer::renderCurrentPage(bool hideWatermark)
 {
     TRACE_INTERNAL;

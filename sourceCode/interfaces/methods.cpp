@@ -237,6 +237,7 @@ std::string callMethod(int targetObj, const char* method, CScript* currentScript
         funcTable["pasteObjects"] = _method_pasteObjects;
         funcTable["getPropertyDocumentation"] = _method_getPropertyDocumentation;
         funcTable["getMethodDocumentation"] = _method_getMethodDocumentation;
+        funcTable["getStatusMessages"] = _method_getStatusMessages;
     }
 
     std::string retVal("__notFound__");
@@ -5703,6 +5704,10 @@ std::string _method_createCamera(int targetObj, CScript* currentScript, const CI
             it->setPerspective(perspective);
             it->setClippingPlanes(clipp[0], clipp[1]);
             App::scene->sceneObjects->addObjectToScene(it, false, true);
+#ifdef SIM_WITH_GUI
+            if (GuiApp::mainWindow != nullptr)
+                App::scene->pages->associateWithView1(it->getObjectHandle());
+#endif
             outStack->pushHandleOntoStack(it->getObjectHandle());
         }
     }
@@ -9731,3 +9736,40 @@ std::string _method_getMethodDocumentation(int targetObj, CScript* currentScript
     }
     return errMsg;
 }
+
+std::string _method_getStatusMessages(int targetObj, CScript* currentScript, const CInterfaceStack* inStack, CInterfaceStack* outStack)
+{
+    std::string errMsg;
+    if (checkInputArguments(inStack, &errMsg, {arg_map | arg_optional}))
+    {
+        bool clear = false;
+        std::string verbosity = "all";
+        double sinceTime = 0.0;
+        int scriptHandle = -1;
+        withOptionalMap(inStack, 0, errMsg, [&](CInterfaceStackTable* map, std::string& err)
+        {
+            map->fetchBoolFromKey("clear", clear, &err);
+            map->fetchStringFromKey("verbosity", verbosity, &err);
+            map->fetchDoubleFromKey("sinceTime", sinceTime, &err);
+            map->fetchInt32FromKey("script", scriptHandle, &err);
+            if ((verbosity != "all") && (verbosity != "warnings") && (verbosity != "errors"))
+                err = "invalid verbosity value.";
+        });
+        if (errMsg.empty())
+        {
+            int user = -1;
+            if (currentScript != nullptr)
+                user = currentScript->getObjectHandle();
+            std::vector<std::string> messages;
+            int verb = sim_verbosity_traceall;
+            if (verbosity == "warnings")
+                verb = sim_verbosity_scriptwarnings;
+            else if (verbosity == "errors")
+                verb = sim_verbosity_scripterrors;
+            App::getStoredMessages(messages, user, verb, scriptHandle, sinceTime, clear);
+            outStack->pushTextArrayOntoStack(messages.data(), messages.size());
+        }
+    }
+    return errMsg;
+}
+

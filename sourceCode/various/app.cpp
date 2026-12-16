@@ -9,6 +9,7 @@
 #include <persistentDataContainer.h>
 #include <apiErrors.h>
 #include <mesh.h>
+#include <algorithm>
 #include <sstream>
 #include <iostream>
 #include <iomanip>
@@ -52,6 +53,8 @@ volatile int App::_appStage = App::appstage_none;
 std::string App::_consoleLogFilterStr;
 std::string App::_startupScriptString;
 std::map<std::string, std::map<int, std::map<std::string, bool>>> App::_logOnceMessages;
+std::vector<App::SStoredMessage> App::_storedMessages;
+VMutex App::_storedMessagesMutex;
 std::string App::_applicationDir;
 CPersistentDataContainer* App::_appStorage = nullptr;
 std::vector<std::string> App::_applicationArguments;
@@ -873,10 +876,10 @@ bool App::logPluginMsg(const char* pluginName, int verbosityLevel, const char* l
             if (statusbarV == sim_verbosity_useglobal)
                 statusbarV = _statusbarVerbosity;
             if ((consoleV >= realVerbosityLevel) || (statusbarV >= realVerbosityLevel))
-                __logMsg(it->getName().c_str(), verbosityLevel, logMsg, consoleV, statusbarV);
+                __logMsg(-1, it->getName().c_str(), verbosityLevel, logMsg, consoleV, statusbarV);
         }
         else
-            __logMsg(pluginName, verbosityLevel, logMsg);
+            __logMsg(-1, pluginName, verbosityLevel, logMsg);
         retVal = true;
     }
     else
@@ -911,9 +914,9 @@ void App::logScriptMsg(const CScript* script, int verbosityLevel, const char* ms
     if ((_consoleVerbosity >= realVerbosityLevel) || (_statusbarVerbosity >= realVerbosityLevel))
     {
         if (script != nullptr)
-            __logMsg(script->getShortDescriptiveName().c_str(), verbosityLevel, msg);
+            __logMsg(script->getObjectHandle(), script->getShortDescriptiveName().c_str(), verbosityLevel, msg);
         else
-            __logMsg(nullptr, verbosityLevel, msg);
+            __logMsg(-1, nullptr, verbosityLevel, msg);
     }
 }
 
@@ -969,8 +972,7 @@ void App::setConsoleMsgFile(const char* f)
     _consoleMsgsFilename = f;
 }
 
-void App::logMsg(int verbosityLevel, const char* msg, const char* subStr1, const char* subStr2 /*=nullptr*/,
-                 const char* subStr3 /*=nullptr*/)
+void App::logMsg(int verbosityLevel, const char* msg, const char* subStr1, const char* subStr2 /*=nullptr*/, const char* subStr3 /*=nullptr*/)
 {
     int realVerbosityLevel = verbosityLevel & 0x0fff;
     if ((_consoleVerbosity >= realVerbosityLevel) || (_statusbarVerbosity >= realVerbosityLevel))
@@ -981,11 +983,10 @@ void App::logMsg(int verbosityLevel, const char* msg)
 {
     int realVerbosityLevel = verbosityLevel & 0x0fff;
     if ((_consoleVerbosity >= realVerbosityLevel) || (_statusbarVerbosity >= realVerbosityLevel))
-        __logMsg(nullptr, verbosityLevel, msg);
+        __logMsg(-1, nullptr, verbosityLevel, msg);
 }
 
-void App::_logMsg(const char* originName, int verbosityLevel, const char* msg, const char* subStr1,
-                  const char* subStr2 /*=nullptr*/, const char* subStr3 /*=nullptr*/)
+void App::_logMsg(const char* originName, int verbosityLevel, const char* msg, const char* subStr1, const char* subStr2 /*=nullptr*/, const char* subStr3 /*=nullptr*/)
 {
     size_t bs = strlen(msg) + 200;
     char* buff = new char[bs];
@@ -998,17 +999,16 @@ void App::_logMsg(const char* originName, int verbosityLevel, const char* msg, c
     }
     else
         snprintf(buff, bs, msg, subStr1);
-    __logMsg(originName, verbosityLevel, buff);
+    __logMsg(-1, originName, verbosityLevel, buff);
     delete[] buff;
 }
 
-void App::_logMsg(const char* originName, int verbosityLevel, const char* msg, int int1, int int2 /*=0*/,
-                  int int3 /*=0*/)
+void App::_logMsg(const char* originName, int verbosityLevel, const char* msg, int int1, int int2 /*=0*/, int int3 /*=0*/)
 {
     size_t bs = strlen(msg) + 200;
     char* buff = new char[bs];
     snprintf(buff, bs, msg, int1, int2, int3);
-    __logMsg(originName, verbosityLevel, buff);
+    __logMsg(-1, originName, verbosityLevel, buff);
     delete[] buff;
 }
 
@@ -1086,7 +1086,7 @@ static std::string replaceVars(const std::string& format, const std::map<std::st
     return msg;
 }
 
-void App::__logMsg(const char* originName, int verbosityLevel, const char* msg, int consoleVerbosity /*=-1*/, int statusbarVerbosity /*=-1*/)
+void App::__logMsg(int originScript, const char* originName, int verbosityLevel, const char* msg, int consoleVerbosity /*=-1*/, int statusbarVerbosity /*=-1*/)
 {
     static bool inside = false;
     static int64_t lastTime = 0;
@@ -1269,18 +1269,56 @@ void App::__logMsg(const char* originName, int verbosityLevel, const char* msg, 
         }
         if (statusbarVerbosity == -1)
             statusbarVerbosity = _statusbarVerbosity;
-#ifdef SIM_WITH_GUI
-        if ((statusbarVerbosity >= realVerbosityLevel) && (GuiApp::uiThread != nullptr) &&
-            ((verbosityLevel & sim_verbosity_onlyterminal) == 0))
+        if (statusbarVerbosity >= realVerbosityLevel)
         {
             vars["message"] = _getHtmlEscapedString(vars["message"].c_str());
-            std::string statusbarTxt =
-                replaceVars(decorateMsg ? statusbarLogFormat : statusbarLogFormatUndecorated, vars);
-            GuiApp::logMsgToStatusbar(statusbarTxt.c_str(), true);
-        }
+            std::string statusbarTxt = replaceVars(decorateMsg ? statusbarLogFormat : statusbarLogFormatUndecorated, vars);
+
+            // store the message (statusbarTxt) here, together with msgTime, realVerbosityLevel and originScript
+            _storedMessagesMutex.lock();
+            SStoredMessage storedMessage;
+            storedMessage.message = statusbarTxt;
+            storedMessage.originScript = originScript;
+            storedMessage.msgTime = VDateTime::getTime();
+            storedMessage.realVerbosityLevel = realVerbosityLevel;
+            _storedMessages.push_back(storedMessage);
+            _storedMessagesMutex.unlock();
+
+#ifdef SIM_WITH_GUI
+            if ((GuiApp::uiThread != nullptr) && ((verbosityLevel & sim_verbosity_onlyterminal) == 0))
+                GuiApp::logMsgToStatusbar(statusbarTxt.c_str(), true);
 #endif
+        }
         inside = false;
     }
+}
+
+void App::getStoredMessages(std::vector<std::string>& messages, int user /*=-1*/, int verbosity /*=-1*/,
+                            int originScript /*=-1*/, double sinceTime /*=0.0*/, bool clear /*=false*/)
+{
+    messages.clear();
+    _storedMessagesMutex.lock();
+    size_t startIndex = 0;
+    if (sinceTime > 0.0)
+    {
+        startIndex = std::lower_bound(_storedMessages.begin(), _storedMessages.end(), sinceTime,
+                                      [](const SStoredMessage& storedMessage, double t) { return storedMessage.msgTime < t; }) -
+                     _storedMessages.begin();
+    }
+    for (size_t i = startIndex; i < _storedMessages.size(); i++)
+    {
+        const SStoredMessage& storedMessage = _storedMessages[i];
+        if ((verbosity != -1) && (storedMessage.realVerbosityLevel > (verbosity & 0x0fff)))
+            continue;
+        if ((originScript != -1) && (storedMessage.originScript != originScript))
+            continue;
+        if (clear && (storedMessage.clearedForUser.find(user) != storedMessage.clearedForUser.end()))
+            continue;
+        messages.push_back(storedMessage.message);
+        if (clear)
+            _storedMessages[i].clearedForUser[user] = true;
+    }
+    _storedMessagesMutex.unlock();
 }
 
 int App::getDlgVerbosityEnum()

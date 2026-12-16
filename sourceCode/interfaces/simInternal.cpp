@@ -8401,6 +8401,10 @@ int simCreateVisionSensor_internal(int options, const int* intParams, const doub
 
         App::scene->sceneObjects->addObjectToScene(it, false, true);
         int retVal = it->getObjectHandle();
+#ifdef SIM_WITH_GUI
+        if (GuiApp::mainWindow != nullptr)
+            App::scene->pages->associateWithView1(retVal);
+#endif
         return (retVal);
     }
     CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_WRITE);
