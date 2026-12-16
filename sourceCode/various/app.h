@@ -87,7 +87,8 @@ class App
     static void logMsg(int verbosityLevel, const char* msg, int int1, int int2 = 0, int int3 = 0);
     static void logScriptMsg(const CScript* script, int verbosityLevel, const char* msg);
     static void getStoredMessages(std::vector<std::string>& messages, int user = -1, int verbosity = -1,
-                                  int originScript = -1, double sinceTime = 0.0, bool clear = false);
+                                  int originScript = -1, double sinceTime = 0.0, bool clear = false,
+                                  std::vector<int>* origins = nullptr, std::vector<int>* verbosities = nullptr);
     static void setStringVerbosity(int what, const char* str);
     static int getConsoleVerbosityEnum(const char* pluginName = nullptr);
     static int getConsoleVerbosity(const char* pluginName = nullptr);
@@ -240,7 +241,7 @@ class App
     static std::map<std::string /*originName*/, std::map<int /*verbosityLevel*/, std::map<std::string /*msg*/, bool>>> _logOnceMessages;
     struct SStoredMessage
     {
-        std::string message;
+        std::string message; // raw message (no HTML, no origin text)
         int originScript;
         double msgTime;
         int realVerbosityLevel;

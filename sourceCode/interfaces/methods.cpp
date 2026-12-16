@@ -9743,17 +9743,15 @@ std::string _method_getStatusMessages(int targetObj, CScript* currentScript, con
     if (checkInputArguments(inStack, &errMsg, {arg_map | arg_optional}))
     {
         bool clear = false;
-        std::string verbosity = "all";
+        int verbosity = sim_verbosity_traceall;
         double sinceTime = 0.0;
         int scriptHandle = -1;
         withOptionalMap(inStack, 0, errMsg, [&](CInterfaceStackTable* map, std::string& err)
         {
             map->fetchBoolFromKey("clear", clear, &err);
-            map->fetchStringFromKey("verbosity", verbosity, &err);
+            map->fetchInt32FromKey("verbosity", verbosity, &err);
             map->fetchDoubleFromKey("sinceTime", sinceTime, &err);
             map->fetchInt32FromKey("script", scriptHandle, &err);
-            if ((verbosity != "all") && (verbosity != "warnings") && (verbosity != "errors"))
-                err = "invalid verbosity value.";
         });
         if (errMsg.empty())
         {
@@ -9761,15 +9759,20 @@ std::string _method_getStatusMessages(int targetObj, CScript* currentScript, con
             if (currentScript != nullptr)
                 user = currentScript->getObjectHandle();
             std::vector<std::string> messages;
-            int verb = sim_verbosity_traceall;
-            if (verbosity == "warnings")
-                verb = sim_verbosity_scriptwarnings;
-            else if (verbosity == "errors")
-                verb = sim_verbosity_scripterrors;
-            App::getStoredMessages(messages, user, verb, scriptHandle, sinceTime, clear);
-            outStack->pushTextArrayOntoStack(messages.data(), messages.size());
+            std::vector<int> origins;
+            std::vector<int> verbosities;
+            App::getStoredMessages(messages, user, verbosity, scriptHandle, sinceTime, clear, &origins, &verbosities);
+            CInterfaceStackTable* data = new CInterfaceStackTable();
+            for (size_t i = 0; i < messages.size(); i++)
+            {
+                CInterfaceStackTable* item = new CInterfaceStackTable();
+                item->appendMapObject_text("msg", messages[i].c_str());
+                item->appendMapObject_handle("origin", origins[i]);
+                item->appendMapObject_int32("verbosity", verbosities[i]);
+                data->appendArrayObject(item);
+            }
+            outStack->pushObjectOntoStack(data);
         }
     }
     return errMsg;
 }
-

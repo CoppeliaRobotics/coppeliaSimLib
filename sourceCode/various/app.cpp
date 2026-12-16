@@ -1271,13 +1271,14 @@ void App::__logMsg(int originScript, const char* originName, int verbosityLevel,
             statusbarVerbosity = _statusbarVerbosity;
         if (statusbarVerbosity >= realVerbosityLevel)
         {
+            std::string rawMessage = vars["message"];
             vars["message"] = _getHtmlEscapedString(vars["message"].c_str());
             std::string statusbarTxt = replaceVars(decorateMsg ? statusbarLogFormat : statusbarLogFormatUndecorated, vars);
 
-            // store the message (statusbarTxt) here, together with msgTime, realVerbosityLevel and originScript
+            // store the message together with msgTime, realVerbosityLevel and originScript
             _storedMessagesMutex.lock();
             SStoredMessage storedMessage;
-            storedMessage.message = statusbarTxt;
+            storedMessage.message = rawMessage;
             storedMessage.originScript = originScript;
             storedMessage.msgTime = VDateTime::getTime();
             storedMessage.realVerbosityLevel = realVerbosityLevel;
@@ -1294,9 +1295,14 @@ void App::__logMsg(int originScript, const char* originName, int verbosityLevel,
 }
 
 void App::getStoredMessages(std::vector<std::string>& messages, int user /*=-1*/, int verbosity /*=-1*/,
-                            int originScript /*=-1*/, double sinceTime /*=0.0*/, bool clear /*=false*/)
+                            int originScript /*=-1*/, double sinceTime /*=0.0*/, bool clear /*=false*/,
+                            std::vector<int>* origins /*=nullptr*/, std::vector<int>* verbosities /*=nullptr*/)
 {
     messages.clear();
+    if (origins != nullptr)
+        origins->clear();
+    if (verbosities != nullptr)
+        verbosities->clear();
     _storedMessagesMutex.lock();
     size_t startIndex = 0;
     if (sinceTime > 0.0)
@@ -1315,6 +1321,10 @@ void App::getStoredMessages(std::vector<std::string>& messages, int user /*=-1*/
         if (clear && (storedMessage.clearedForUser.find(user) != storedMessage.clearedForUser.end()))
             continue;
         messages.push_back(storedMessage.message);
+        if (origins != nullptr)
+            origins->push_back(storedMessage.originScript);
+        if (verbosities != nullptr)
+            verbosities->push_back(storedMessage.realVerbosityLevel);
         if (clear)
             _storedMessages[i].clearedForUser[user] = true;
     }
