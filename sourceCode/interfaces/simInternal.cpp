@@ -11305,6 +11305,26 @@ int simPushInt64OntoStack_internal(int stackHandle, int64_t value)
     return (-1);
 }
 
+int simPushHandleOntoStack_internal(int stackHandle, int64_t value)
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_WRITE_DATA
+    {
+        CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
+        if (stack != nullptr)
+        {
+            stack->pushHandleOntoStack(value);
+            return (1);
+        }
+        CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
+        return (-1);
+    }
+
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
+    return (-1);
+}
+
 int simPushFloatOntoStack_internal(int stackHandle, float value)
 {
     C_API_START;
@@ -11398,6 +11418,26 @@ int simPushBufferOntoStack_internal(int stackHandle, const char* value, int stri
         if (stack != nullptr)
         {
             stack->pushBufferOntoStack(value, size_t(stringSize));
+            return (1);
+        }
+        CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
+        return (-1);
+    }
+
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
+    return (-1);
+}
+
+int simPushVector3OntoStack_internal(int stackHandle, const double value[3])
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_WRITE_DATA
+    {
+        CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
+        if (stack != nullptr)
+        {
+            stack->pushMatrixOntoStack(value, 3, 1);
             return (1);
         }
         CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
@@ -11538,6 +11578,26 @@ int simPushInt64TableOntoStack_internal(int stackHandle, const int64_t* values, 
         if (stack != nullptr)
         {
             stack->pushInt64ArrayOntoStack(values, size_t(valueCnt));
+            return (1);
+        }
+        CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
+        return (-1);
+    }
+
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
+    return (-1);
+}
+
+int simPushHandleTableOntoStack_internal(int stackHandle, const int64_t* values, int valueCnt)
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_WRITE_DATA
+    {
+        CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
+        if (stack != nullptr)
+        {
+            stack->pushHandleArrayOntoStack(values, size_t(valueCnt));
             return (1);
         }
         CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
@@ -11842,6 +11902,36 @@ int simGetStackInt64Value_internal(int stackHandle, int64_t* numberValue)
     return (-1);
 }
 
+int simGetStackHandleValue_internal(int stackHandle, int64_t* numberValue)
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_WRITE_DATA
+    {
+        CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
+        if (stack != nullptr)
+        {
+            if (stack->getStackSize() > 0)
+            {
+                int64_t v;
+                if (stack->getStackHandleValue(v))
+                {
+                    numberValue[0] = v;
+                    return (1);
+                }
+                return (0);
+            }
+            CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
+            return (-1);
+        }
+        CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
+        return (-1);
+    }
+
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
+    return (-1);
+}
+
 int simGetStackFloatValue_internal(int stackHandle, float* numberValue)
 {
     C_API_START;
@@ -11939,6 +12029,38 @@ char* simGetStackStringValue_internal(int stackHandle, int* stringSize)
 
     CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
     return (nullptr);
+}
+
+int simGetStackVector3_internal(int stackHandle, double value[3])
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_WRITE_DATA
+    {
+        CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
+        if (stack != nullptr)
+        {
+            if (stack->getStackSize() > 0)
+            {
+                const CMatrix* m = stack->getStackMatrix();
+                if ((m != nullptr) && (m->rows == 3) && (m->cols == 1))
+                {
+                    value[0] = m->data[0];
+                    value[1] = m->data[1];
+                    value[2] = m->data[2];
+                    return 1;
+                }
+                return 0;
+            }
+            CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
+            return -1;
+        }
+        CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
+        return -1;
+    }
+
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
+    return -1;
 }
 
 double* simGetStackMatrix_internal(int stackHandle, int* rows, int* cols)
@@ -12169,6 +12291,32 @@ int simGetStackInt64Table_internal(int stackHandle, int64_t* array, int count)
             if (stack->getStackSize() > 0)
             {
                 if (stack->getStackInt64Array(array, count))
+                    return (1);
+                return (0);
+            }
+            CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
+            return (-1);
+        }
+        CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
+        return (-1);
+    }
+
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
+    return (-1);
+}
+
+int simGetStackHandleTable_internal(int stackHandle, int64_t* array, int count)
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_WRITE_DATA
+    {
+        CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
+        if (stack != nullptr)
+        {
+            if (stack->getStackSize() > 0)
+            {
+                if (stack->getStackHandleArray(array, count))
                     return (1);
                 return (0);
             }

@@ -333,6 +333,11 @@ SIM_DLLEXPORT int simPushInt64OntoStack_L(UID stackHandle, int64_t value)
     return (simPushInt64OntoStack_internal(stackHandle, value));
 }
 
+SIM_DLLEXPORT int simPushHandleOntoStack_L(UID stackHandle, int64_t value)
+{
+    return (simPushHandleOntoStack_internal(stackHandle, value));
+}
+
 SIM_DLLEXPORT int simPushFloatOntoStack_L(UID stackHandle, float value)
 {
     return (simPushFloatOntoStack_internal(stackHandle, value));
@@ -356,6 +361,11 @@ SIM_DLLEXPORT int simPushStringOntoStack_L(UID stackHandle, const char* value, i
 SIM_DLLEXPORT int simPushBufferOntoStack_L(UID stackHandle, const char* value, int stringSize)
 {
     return (simPushBufferOntoStack_internal(stackHandle, value, stringSize));
+}
+
+SIM_DLLEXPORT int simPushVector3OntoStack_L(UID stackHandle, const double value[3])
+{
+    return (simPushVector3OntoStack_internal(stackHandle, value));
 }
 
 SIM_DLLEXPORT int simPushMatrixOntoStack_L(UID stackHandle, const double* value, int rows, int cols)
@@ -391,6 +401,11 @@ SIM_DLLEXPORT int simPushInt32TableOntoStack_L(UID stackHandle, const int* value
 SIM_DLLEXPORT int simPushInt64TableOntoStack_L(UID stackHandle, const int64_t* values, int valueCnt)
 {
     return (simPushInt64TableOntoStack_internal(stackHandle, values, valueCnt));
+}
+
+SIM_DLLEXPORT int simPushHandleTableOntoStack_L(UID stackHandle, const int64_t* values, int valueCnt)
+{
+    return (simPushHandleTableOntoStack_internal(stackHandle, values, valueCnt));
 }
 
 SIM_DLLEXPORT int simPushFloatTableOntoStack_L(UID stackHandle, const float* values, int valueCnt)
@@ -453,6 +468,11 @@ SIM_DLLEXPORT int simGetStackInt64Value_L(UID stackHandle, int64_t* numberValue)
     return (simGetStackInt64Value_internal(stackHandle, numberValue));
 }
 
+SIM_DLLEXPORT int simGetStackHandleValue_L(UID stackHandle, int64_t* numberValue)
+{
+    return (simGetStackHandleValue_internal(stackHandle, numberValue));
+}
+
 SIM_DLLEXPORT int simGetStackFloatValue_L(UID stackHandle, float* numberValue)
 {
     return (simGetStackFloatValue_internal(stackHandle, numberValue));
@@ -466,6 +486,11 @@ SIM_DLLEXPORT int simGetStackDoubleValue_L(UID stackHandle, double* numberValue)
 SIM_DLLEXPORT char* simGetStackStringValue_L(UID stackHandle, int* stringSize)
 {
     return (simGetStackStringValue_internal(stackHandle, stringSize));
+}
+
+SIM_DLLEXPORT int simGetStackVector3_L(UID stackHandle, double value[3])
+{
+    return (simGetStackVector3_internal(stackHandle, value));
 }
 
 SIM_DLLEXPORT double* simGetStackMatrix_L(UID stackHandle, int* rows, int* cols)
@@ -506,6 +531,11 @@ SIM_DLLEXPORT int simGetStackInt32Table_L(UID stackHandle, int* array, int count
 SIM_DLLEXPORT int simGetStackInt64Table_L(UID stackHandle, int64_t* array, int count)
 {
     return (simGetStackInt64Table_internal(stackHandle, array, count));
+}
+
+SIM_DLLEXPORT int simGetStackHandleTable_L(UID stackHandle, int64_t* array, int count)
+{
+    return (simGetStackHandleTable_internal(stackHandle, array, count));
 }
 
 SIM_DLLEXPORT int simGetStackFloatTable_L(UID stackHandle, float* array, int count)
@@ -1970,6 +2000,11 @@ SIM_DLLEXPORT int simPushInt64OntoStack(int stackHandle, int64_t value)
     return simPushInt64OntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), value);
 }
 
+SIM_DLLEXPORT int simPushHandleOntoStack(int stackHandle, int64_t value)
+{ // backw. compatibility version
+    return simPushHandleOntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), value);
+}
+
 SIM_DLLEXPORT int simPushFloatOntoStack(int stackHandle, float value)
 { // backw. compatibility version
     return simPushFloatOntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), value);
@@ -1993,6 +2028,11 @@ SIM_DLLEXPORT int simPushStringOntoStack(int stackHandle, const char* value, int
 SIM_DLLEXPORT int simPushBufferOntoStack(int stackHandle, const char* value, int stringSize)
 { // backw. compatibility version
     return simPushBufferOntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), value, stringSize);
+}
+
+SIM_DLLEXPORT int simPushVector3OntoStack(int stackHandle, const double value[3])
+{ // backw. compatibility version
+    return simPushVector3OntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), value);
 }
 
 SIM_DLLEXPORT int simPushMatrixOntoStack(int stackHandle, const double* value, int rows, int cols)
@@ -2028,6 +2068,11 @@ SIM_DLLEXPORT int simPushInt32TableOntoStack(int stackHandle, const int* values,
 SIM_DLLEXPORT int simPushInt64TableOntoStack(int stackHandle, const int64_t* values, int valueCnt)
 { // backw. compatibility version
     return simPushInt64TableOntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), values, valueCnt);
+}
+
+SIM_DLLEXPORT int simPushHandleTableOntoStack(int stackHandle, const int64_t* values, int valueCnt)
+{ // backw. compatibility version
+    return simPushHandleTableOntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), values, valueCnt);
 }
 
 SIM_DLLEXPORT int simPushFloatTableOntoStack(int stackHandle, const float* values, int valueCnt)
@@ -2090,6 +2135,11 @@ SIM_DLLEXPORT int simGetStackInt64Value(int stackHandle, int64_t* numberValue)
     return simGetStackInt64Value_internal(App::getNewHandleFromOldHandle(stackHandle), numberValue);
 }
 
+SIM_DLLEXPORT int simGetStackHandleValue(int stackHandle, int64_t* numberValue)
+{ // backw. compatibility version
+    return simGetStackHandleValue_internal(App::getNewHandleFromOldHandle(stackHandle), numberValue);
+}
+
 SIM_DLLEXPORT int simGetStackFloatValue(int stackHandle, float* numberValue)
 { // backw. compatibility version
     return simGetStackFloatValue_internal(App::getNewHandleFromOldHandle(stackHandle), numberValue);
@@ -2103,6 +2153,11 @@ SIM_DLLEXPORT int simGetStackDoubleValue(int stackHandle, double* numberValue)
 SIM_DLLEXPORT char* simGetStackStringValue(int stackHandle, int* stringSize)
 { // backw. compatibility version
     return simGetStackStringValue_internal(App::getNewHandleFromOldHandle(stackHandle), stringSize);
+}
+
+SIM_DLLEXPORT int simGetStackVector3(int stackHandle, double value[3])
+{ // backw. compatibility version
+    return simGetStackVector3_internal(App::getNewHandleFromOldHandle(stackHandle), value);
 }
 
 SIM_DLLEXPORT double* simGetStackMatrix(int stackHandle, int* rows, int* cols)
@@ -2143,6 +2198,11 @@ SIM_DLLEXPORT int simGetStackInt32Table(int stackHandle, int* array, int count)
 SIM_DLLEXPORT int simGetStackInt64Table(int stackHandle, int64_t* array, int count)
 { // backw. compatibility version
     return simGetStackInt64Table_internal(App::getNewHandleFromOldHandle(stackHandle), array, count);
+}
+
+SIM_DLLEXPORT int simGetStackHandleTable(int stackHandle, int64_t* array, int count)
+{ // backw. compatibility version
+    return simGetStackHandleTable_internal(App::getNewHandleFromOldHandle(stackHandle), array, count);
 }
 
 SIM_DLLEXPORT int simGetStackFloatTable(int stackHandle, float* array, int count)
