@@ -11437,7 +11437,7 @@ int simPushQuaternionOntoStack_internal(int stackHandle, const double* value)
         CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
         if (stack != nullptr)
         {
-            stack->pushQuaternionOntoStack(value, true);
+            stack->pushQuaternionOntoStack(value, false, true);
             return (1);
         }
         CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
@@ -11457,7 +11457,7 @@ int simPushPoseOntoStack_internal(int stackHandle, const double* value)
         CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
         if (stack != nullptr)
         {
-            stack->pushPoseOntoStack(value, true);
+            stack->pushPoseOntoStack(value, false, true);
             return (1);
         }
         CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
@@ -11477,7 +11477,7 @@ int simPushColor4OntoStack_internal(int stackHandle, const float* value)
         CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
         if (stack != nullptr)
         {
-            stack->pushColorOntoStack(value, true);
+            stack->pushColorOntoStack(value);
             return (1);
         }
         CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
