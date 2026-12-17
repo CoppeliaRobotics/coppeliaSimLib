@@ -12031,7 +12031,7 @@ char* simGetStackStringValue_internal(int stackHandle, int* stringSize)
     return (nullptr);
 }
 
-int simGetStackVector3_internal(int stackHandle, double value[3])
+int simGetStackVector3Value_internal(int stackHandle, double value[3])
 {
     C_API_START;
 
@@ -12063,7 +12063,7 @@ int simGetStackVector3_internal(int stackHandle, double value[3])
     return -1;
 }
 
-double* simGetStackMatrix_internal(int stackHandle, int* rows, int* cols)
+int simGetStackMatrixValue_internal(int stackHandle, double** value, int* rows, int* cols)
 {
     C_API_START;
 
@@ -12081,32 +12081,32 @@ double* simGetStackMatrix_internal(int stackHandle, int* rows, int* cols)
                 const CMatrix* m = stack->getStackMatrix();
                 if (m != nullptr)
                 {
-                    double* buff = new double[m->rows * m->cols];
-                    std::copy(m->data.begin(), m->data.end(), buff);
+                    value[0] = new double[m->rows * m->cols];
+                    std::copy(m->data.begin(), m->data.end(), value[0]);
                     if (rows != nullptr)
                         rows[0] = int(m->rows);
                     if (cols != nullptr)
                         cols[0] = int(m->cols);
-                    return buff;
+                    return 1;
                 }
                 if (rows != nullptr)
                     rows[0] = 0;
                 if (cols != nullptr)
                     cols[0] = 0;
-                return nullptr;
+                return 0;
             }
             CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
-            return nullptr;
+            return -1;
         }
         CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
-        return nullptr;
+        return -1;
     }
 
     CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
-    return nullptr;
+    return -1;
 }
 
-double* simGetStackQuaternion_internal(int stackHandle)
+int simGetStackQuaternionValue_internal(int stackHandle, double value[4])
 {
     C_API_START;
 
@@ -12120,24 +12120,23 @@ double* simGetStackQuaternion_internal(int stackHandle)
                 const CQuaternion* q = stack->getStackQuaternion();
                 if (q != nullptr)
                 {
-                    double* buff = new double[4];
-                    q->getData(buff, true);
-                    return buff;
+                    q->getData(value, true);
+                    return 1;
                 }
-                return nullptr;
+                return 0;
             }
             CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
-            return nullptr;
+            return -1;
         }
         CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
-        return nullptr;
+        return -1;
     }
 
     CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
-    return nullptr;
+    return -1;
 }
 
-double* simGetStackPose_internal(int stackHandle)
+int simGetStackPoseValue_internal(int stackHandle, double value[7])
 {
     C_API_START;
 
@@ -12151,24 +12150,23 @@ double* simGetStackPose_internal(int stackHandle)
                 const CPose* p = stack->getStackPose();
                 if (p != nullptr)
                 {
-                    double* buff = new double[7];
-                    p->getData(buff, true);
-                    return buff;
+                    p->getData(value, true);
+                    return 1;
                 }
-                return nullptr;
+                return 0;
             }
             CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
-            return nullptr;
+            return -1;
         }
         CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
-        return nullptr;
+        return -1;
     }
 
     CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
-    return nullptr;
+    return -1;
 }
 
-float* simGetStackColor4_internal(int stackHandle)
+int simGetStackColor4Value_internal(int stackHandle, float value[4])
 {
     C_API_START;
 
@@ -12179,27 +12177,19 @@ float* simGetStackColor4_internal(int stackHandle)
         {
             if (stack->getStackSize() > 0)
             {
-                float c[4];
-                if (stack->getStackColor(c))
-                {
-                    float* buff = new float[4];
-                    buff[0] = c[0];
-                    buff[1] = c[1];
-                    buff[2] = c[2];
-                    buff[3] = c[3];
-                    return buff;
-                }
-                return nullptr;
+                if (stack->getStackColor(value))
+                    return 1;
+                return 0;
             }
             CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
-            return nullptr;
+            return -1;
         }
         CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
-        return nullptr;
+        return -1;
     }
 
     CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
-    return nullptr;
+    return -1;
 }
 
 int simGetStackTableInfo_internal(int stackHandle, int infoType)

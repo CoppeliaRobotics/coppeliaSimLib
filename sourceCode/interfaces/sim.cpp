@@ -488,29 +488,29 @@ SIM_DLLEXPORT char* simGetStackStringValue_L(UID stackHandle, int* stringSize)
     return (simGetStackStringValue_internal(stackHandle, stringSize));
 }
 
-SIM_DLLEXPORT int simGetStackVector3_L(UID stackHandle, double value[3])
+SIM_DLLEXPORT int simGetStackVector3Value_L(UID stackHandle, double value[3])
 {
-    return (simGetStackVector3_internal(stackHandle, value));
+    return (simGetStackVector3Value_internal(stackHandle, value));
 }
 
-SIM_DLLEXPORT double* simGetStackMatrix_L(UID stackHandle, int* rows, int* cols)
+SIM_DLLEXPORT int simGetStackMatrixValue_L(UID stackHandle, double** value, int* rows, int* cols)
 {
-    return (simGetStackMatrix_internal(stackHandle, rows, cols));
+    return (simGetStackMatrixValue_internal(stackHandle, value, rows, cols));
 }
 
-SIM_DLLEXPORT double* simGetStackQuaternion_L(UID stackHandle)
+SIM_DLLEXPORT int simGetStackQuaternionValue_L(UID stackHandle, double value[4])
 {
-    return (simGetStackQuaternion_internal(stackHandle));
+    return (simGetStackQuaternionValue_internal(stackHandle, value));
 }
 
-SIM_DLLEXPORT double* simGetStackPose_L(UID stackHandle)
+SIM_DLLEXPORT int simGetStackPoseValue_L(UID stackHandle, double value[7])
 {
-    return (simGetStackPose_internal(stackHandle));
+    return (simGetStackPoseValue_internal(stackHandle, value));
 }
 
-SIM_DLLEXPORT float* simGetStackColor4_L(UID stackHandle)
+SIM_DLLEXPORT int simGetStackColor4Value_L(UID stackHandle, float value[4])
 {
-    return (simGetStackColor4_internal(stackHandle));
+    return (simGetStackColor4Value_internal(stackHandle, value));
 }
 
 SIM_DLLEXPORT int simGetStackTableInfo_L(UID stackHandle, int infoType)
@@ -2155,29 +2155,29 @@ SIM_DLLEXPORT char* simGetStackStringValue(int stackHandle, int* stringSize)
     return simGetStackStringValue_internal(App::getNewHandleFromOldHandle(stackHandle), stringSize);
 }
 
-SIM_DLLEXPORT int simGetStackVector3(int stackHandle, double value[3])
+SIM_DLLEXPORT int simGetStackVector3Value(int stackHandle, double value[3])
 { // backw. compatibility version
-    return simGetStackVector3_internal(App::getNewHandleFromOldHandle(stackHandle), value);
+    return simGetStackVector3Value_internal(App::getNewHandleFromOldHandle(stackHandle), value);
 }
 
-SIM_DLLEXPORT double* simGetStackMatrix(int stackHandle, int* rows, int* cols)
+SIM_DLLEXPORT int simGetStackMatrixValue(int stackHandle, double** value, int* rows, int* cols)
 { // backw. compatibility version
-    return simGetStackMatrix_internal(App::getNewHandleFromOldHandle(stackHandle), rows, cols);
+    return simGetStackMatrixValue_internal(App::getNewHandleFromOldHandle(stackHandle), value, rows, cols);
 }
 
-SIM_DLLEXPORT double* simGetStackQuaternion(int stackHandle)
+SIM_DLLEXPORT int simGetStackQuaternionValue(int stackHandle, double value[4])
 { // backw. compatibility version
-    return simGetStackQuaternion_internal(App::getNewHandleFromOldHandle(stackHandle));
+    return simGetStackQuaternionValue_internal(App::getNewHandleFromOldHandle(stackHandle), value);
 }
 
-SIM_DLLEXPORT double* simGetStackPose(int stackHandle)
+SIM_DLLEXPORT int simGetStackPoseValue(int stackHandle, double value[7])
 { // backw. compatibility version
-    return simGetStackPose_internal(App::getNewHandleFromOldHandle(stackHandle));
+    return simGetStackPoseValue_internal(App::getNewHandleFromOldHandle(stackHandle), value);
 }
 
-SIM_DLLEXPORT float* simGetStackColor4(int stackHandle)
+SIM_DLLEXPORT int simGetStackColor4Value(int stackHandle, float value[4])
 { // backw. compatibility version
-    return simGetStackColor4_internal(App::getNewHandleFromOldHandle(stackHandle));
+    return simGetStackColor4Value_internal(App::getNewHandleFromOldHandle(stackHandle), value);
 }
 
 SIM_DLLEXPORT int simGetStackTableInfo(int stackHandle, int infoType)
