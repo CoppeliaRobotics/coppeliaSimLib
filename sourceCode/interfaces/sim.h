@@ -104,9 +104,13 @@ SIM_DLLEXPORT int simGetStackDoubleValue_L(UID stackHandle, double* numberValue)
 SIM_DLLEXPORT char* simGetStackStringValue_L(UID stackHandle, int* stringSize);
 SIM_DLLEXPORT int simGetStackVector3Value_L(UID stackHandle, double value[3]);
 SIM_DLLEXPORT int simGetStackMatrixValue_L(UID stackHandle, double** value, int* rows, int* cols);
+SIM_DLLEXPORT double* simGetStackMatrix_L(UID stackHandle, int* rows, int* cols); // old
 SIM_DLLEXPORT int simGetStackQuaternionValue_L(UID stackHandle, double value[4]);
+SIM_DLLEXPORT double* simGetStackQuaternion_L(UID stackHandle); // old
 SIM_DLLEXPORT int simGetStackPoseValue_L(UID stackHandle, double value[7]);
+SIM_DLLEXPORT double* simGetStackPose_L(UID stackHandle); // old
 SIM_DLLEXPORT int simGetStackColor4Value_L(UID stackHandle, float value[4]);
+SIM_DLLEXPORT float* simGetStackColor4_L(UID stackHandle); // old
 SIM_DLLEXPORT int simGetStackTableInfo_L(UID stackHandle, int infoType);
 SIM_DLLEXPORT int simGetStackUInt8Table_L(UID stackHandle, unsigned char* array, int count);
 SIM_DLLEXPORT int simGetStackInt32Table_L(UID stackHandle, int* array, int count);
@@ -430,9 +434,13 @@ SIM_DLLEXPORT int simGetStackDoubleValue(int stackHandle, double* numberValue);
 SIM_DLLEXPORT char* simGetStackStringValue(int stackHandle, int* stringSize);
 SIM_DLLEXPORT int simGetStackVector3Value(int stackHandle, double value[3]);
 SIM_DLLEXPORT int simGetStackMatrixValue(int stackHandle, double** value, int* rows, int* cols);
+SIM_DLLEXPORT double* simGetStackMatrix(int stackHandle, int* rows, int* cols); // old
 SIM_DLLEXPORT int simGetStackQuaternionValue(int stackHandle, double value[4]);
+SIM_DLLEXPORT double* simGetStackQuaternion(int stackHandle); // old
 SIM_DLLEXPORT int simGetStackPoseValue(int stackHandle, double value[7]);
+SIM_DLLEXPORT double* simGetStackPose(int stackHandle); // old
 SIM_DLLEXPORT int simGetStackColor4Value(int stackHandle, float value[4]);
+SIM_DLLEXPORT float* simGetStackColor4(int stackHandle); // old
 SIM_DLLEXPORT int simGetStackTableInfo(int stackHandle, int infoType);
 SIM_DLLEXPORT int simGetStackUInt8Table(int stackHandle, unsigned char* array, int count);
 SIM_DLLEXPORT int simGetStackInt32Table(int stackHandle, int* array, int count);
