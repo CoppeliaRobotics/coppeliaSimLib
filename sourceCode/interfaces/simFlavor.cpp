@@ -102,6 +102,8 @@ bool CSimFlavor::getBoolVal(int w)
         return (true);
     if (w == 10)
         return (true);
+    if (w == 11)
+        return (true);
     if (w == 12)
         return (true);
     if (w == 13)

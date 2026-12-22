@@ -218,7 +218,7 @@ void CSimulation::startOrResumeSimulation()
     TRACE_INTERNAL;
     _requestToPause = false;
     _requestToStop = false;
-    if (isSimulationStopped())
+    if (isSimulationStopped() && CSimFlavor::getBoolVal(11))
     {
 #ifdef SIM_WITH_GUI
         GuiApp::setFullScreen(_fullscreenAtSimulationStart);
