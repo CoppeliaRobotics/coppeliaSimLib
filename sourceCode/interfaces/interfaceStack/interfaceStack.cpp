@@ -248,13 +248,18 @@ bool CInterfaceStack::getStackInt64Value(int64_t& theValue) const
 }
 
 bool CInterfaceStack::getStackHandleValue(int64_t& theValue) const
-{
+{ // not strict
     if (_stackObjects.size() != 0)
     {
         CInterfaceStackObject* it = _stackObjects[_stackObjects.size() - 1];
         if (it->getObjectType() == sim_stackitem_handle)
         {
             theValue = ((CInterfaceStackHandle*)it)->getValue();
+            return true;
+        }
+        else if (it->getObjectType() == sim_stackitem_integer)
+        {
+            theValue = ((CInterfaceStackInteger*)it)->getValue();
             return true;
         }
     }
@@ -680,7 +685,7 @@ bool CInterfaceStack::getStackInt64Array(int64_t* array, int count) const
 }
 
 bool CInterfaceStack::getStackHandleArray(int64_t* array, int count) const
-{
+{ // is not strict
     bool retVal = false;
     if (_stackObjects.size() > 0)
     {

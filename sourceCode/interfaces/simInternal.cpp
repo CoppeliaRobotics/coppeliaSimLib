@@ -12050,6 +12050,19 @@ int simGetStackVector3Value_internal(int stackHandle, double value[3])
                     value[2] = m->data[2];
                     return 1;
                 }
+                else
+                {
+                    CInterfaceStackObject* obj = stack->getStackObjectFromIndex(stack->getStackSize() - 1);
+                    if (obj->getObjectType() == sim_stackitem_table)
+                    {
+                        CInterfaceStackTable* table = (CInterfaceStackTable*)obj;
+                        if (table->isTableArray() && (table->getArraySize() == 3))
+                        {
+                            table->getDoubleArray(value, 3);
+                            return 1;
+                        }
+                    }
+                }
                 return 0;
             }
             CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
@@ -12123,6 +12136,19 @@ int simGetStackQuaternionValue_internal(int stackHandle, double value[4])
                     q->getData(value, true);
                     return 1;
                 }
+                else
+                {
+                    CInterfaceStackObject* obj = stack->getStackObjectFromIndex(stack->getStackSize() - 1);
+                    if (obj->getObjectType() == sim_stackitem_table)
+                    {
+                        CInterfaceStackTable* table = (CInterfaceStackTable*)obj;
+                        if (table->isTableArray() && (table->getArraySize() == 4))
+                        {
+                            table->getDoubleArray(value, 4);
+                            return 1;
+                        }
+                    }
+                }
                 return 0;
             }
             CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
@@ -12153,6 +12179,19 @@ int simGetStackPoseValue_internal(int stackHandle, double value[7])
                     p->getData(value, true);
                     return 1;
                 }
+                else
+                {
+                    CInterfaceStackObject* obj = stack->getStackObjectFromIndex(stack->getStackSize() - 1);
+                    if (obj->getObjectType() == sim_stackitem_table)
+                    {
+                        CInterfaceStackTable* table = (CInterfaceStackTable*)obj;
+                        if (table->isTableArray() && (table->getArraySize() == 7))
+                        {
+                            table->getDoubleArray(value, 7);
+                            return 1;
+                        }
+                    }
+                }
                 return 0;
             }
             CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
@@ -12180,6 +12219,19 @@ int simGetStackColor4Value_internal(int stackHandle, float value[4])
                 if (stack->getStackColor(value))
                     return 1;
                 return 0;
+            }
+            else
+            {
+                CInterfaceStackObject* obj = stack->getStackObjectFromIndex(stack->getStackSize() - 1);
+                if (obj->getObjectType() == sim_stackitem_table)
+                {
+                    CInterfaceStackTable* table = (CInterfaceStackTable*)obj;
+                    if (table->isTableArray() && (table->getArraySize() == 4))
+                    {
+                        table->getFloatArray(value, 4);
+                        return 1;
+                    }
+                }
             }
             CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
             return -1;
