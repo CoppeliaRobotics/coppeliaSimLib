@@ -11448,6 +11448,26 @@ int simPushVector3OntoStack_internal(int stackHandle, const double value[3])
     return (-1);
 }
 
+int simPushVectorOntoStack_internal(int stackHandle, const double* value, int rows)
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_WRITE_DATA
+    {
+        CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
+        if (stack != nullptr)
+        {
+            stack->pushMatrixOntoStack(value, rows, 1);
+            return (1);
+        }
+        CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
+        return (-1);
+    }
+
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
+    return (-1);
+}
+
 int simPushMatrixOntoStack_internal(int stackHandle, const double* value, int rows, int cols)
 {
     C_API_START;
@@ -12076,6 +12096,63 @@ int simGetStackVector3Value_internal(int stackHandle, double value[3])
     return -1;
 }
 
+int simGetStackVectorValue_internal(int stackHandle, double** value, int* rows)
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_WRITE_DATA
+    {
+        CInterfaceStack* stack = App::scenes->interfaceStackContainer->getStack(stackHandle);
+        if (stack != nullptr)
+        {
+            if (stack->getStackSize() > 0)
+            {
+                const CMatrix* m = stack->getStackMatrix();
+                if ((m != nullptr) && (m->cols == 1))
+                {
+                    value[0] = new double[m->rows];
+                    std::copy(m->data.begin(), m->data.end(), value[0]);
+                    if (rows != nullptr)
+                        rows[0] = m->rows;
+                    return 1;
+                }
+                else
+                {
+                    CInterfaceStackObject* obj = stack->getStackObjectFromIndex(stack->getStackSize() - 1);
+                    if (obj->getObjectType() == sim_stackitem_table)
+                    {
+                        CInterfaceStackTable* table = (CInterfaceStackTable*)obj;
+                        if (table->isTableArray() || table->isEmpty())
+                        {
+                            if (table->isEmpty())
+                            {
+                                if (rows != nullptr)
+                                    rows[0] = 0;
+                            }
+                            else
+                            {
+                                if (rows != nullptr)
+                                    rows[0] = table->getArraySize();
+                            }
+                            value[0] = new double[table->getArraySize()];
+                            table->getDoubleArray(value[0], table->getArraySize());
+                            return 1;
+                        }
+                    }
+                }
+                return 0;
+            }
+            CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_STACK_CONTENT);
+            return -1;
+        }
+        CApiErrors::setLastError(__func__, SIM_ERROR_INVALID_HANDLE);
+        return -1;
+    }
+
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
+    return -1;
+}
+
 int simGetStackMatrixValue_internal(int stackHandle, double** value, int* rows, int* cols)
 {
     C_API_START;
@@ -12101,6 +12178,32 @@ int simGetStackMatrixValue_internal(int stackHandle, double** value, int* rows, 
                     if (cols != nullptr)
                         cols[0] = int(m->cols);
                     return 1;
+                }
+                else
+                {
+                    CInterfaceStackObject* obj = stack->getStackObjectFromIndex(stack->getStackSize() - 1);
+                    if (obj->getObjectType() == sim_stackitem_table)
+                    {
+                        CInterfaceStackTable* table = (CInterfaceStackTable*)obj;
+                        if (table->isTableArray() || table->isEmpty())
+                        {
+                            if (cols != nullptr)
+                                cols[0] = 1;
+                            if (table->isEmpty())
+                            {
+                                if (rows != nullptr)
+                                    rows[0] = 0;
+                            }
+                            else
+                            {
+                                if (rows != nullptr)
+                                    rows[0] = table->getArraySize();
+                            }
+                            value[0] = new double[table->getArraySize()];
+                            table->getDoubleArray(value[0], table->getArraySize());
+                            return 1;
+                        }
+                    }
                 }
                 if (rows != nullptr)
                     rows[0] = 0;

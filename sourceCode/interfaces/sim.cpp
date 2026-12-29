@@ -368,6 +368,11 @@ SIM_DLLEXPORT int simPushVector3OntoStack_L(UID stackHandle, const double value[
     return (simPushVector3OntoStack_internal(stackHandle, value));
 }
 
+SIM_DLLEXPORT int simPushVectorOntoStack_L(UID stackHandle, const double* value, int rows)
+{
+    return (simPushVectorOntoStack_internal(stackHandle, value, rows));
+}
+
 SIM_DLLEXPORT int simPushMatrixOntoStack_L(UID stackHandle, const double* value, int rows, int cols)
 {
     return (simPushMatrixOntoStack_internal(stackHandle, value, rows, cols));
@@ -491,6 +496,11 @@ SIM_DLLEXPORT char* simGetStackStringValue_L(UID stackHandle, int* stringSize)
 SIM_DLLEXPORT int simGetStackVector3Value_L(UID stackHandle, double value[3])
 {
     return (simGetStackVector3Value_internal(stackHandle, value));
+}
+
+SIM_DLLEXPORT int simGetStackVectorValue_L(UID stackHandle, double** value, int* rows)
+{
+    return (simGetStackVectorValue_internal(stackHandle, value, rows));
 }
 
 SIM_DLLEXPORT int simGetStackMatrixValue_L(UID stackHandle, double** value, int* rows, int* cols)
@@ -2071,6 +2081,11 @@ SIM_DLLEXPORT int simPushVector3OntoStack(int stackHandle, const double value[3]
     return simPushVector3OntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), value);
 }
 
+SIM_DLLEXPORT int simPushVectorOntoStack(int stackHandle, const double* value, int rows)
+{ // backw. compatibility version
+    return simPushVectorOntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), value, rows);
+}
+
 SIM_DLLEXPORT int simPushMatrixOntoStack(int stackHandle, const double* value, int rows, int cols)
 { // backw. compatibility version
     return simPushMatrixOntoStack_internal(App::getNewHandleFromOldHandle(stackHandle), value, rows, cols);
@@ -2194,6 +2209,11 @@ SIM_DLLEXPORT char* simGetStackStringValue(int stackHandle, int* stringSize)
 SIM_DLLEXPORT int simGetStackVector3Value(int stackHandle, double value[3])
 { // backw. compatibility version
     return simGetStackVector3Value_internal(App::getNewHandleFromOldHandle(stackHandle), value);
+}
+
+SIM_DLLEXPORT int simGetStackVectorValue(int stackHandle, double** value, int* rows)
+{ // backw. compatibility version
+    return simGetStackVectorValue_internal(App::getNewHandleFromOldHandle(stackHandle), value, rows);
 }
 
 SIM_DLLEXPORT int simGetStackMatrixValue(int stackHandle, double** value, int* rows, int* cols)
