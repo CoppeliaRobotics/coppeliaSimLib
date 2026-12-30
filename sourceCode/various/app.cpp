@@ -310,7 +310,10 @@ void App::init(const char* appDir, int)
 #ifdef WIN_SIM
     SetUnhandledExceptionFilter(_winExceptionHandler);
 #else
-    signal(SIGSEGV, _segHandler);
+    // Don't replace a pre-existing SIGSEGV handler (e.g. from AddressSanitizer).
+    struct sigaction oldSegvHandler;
+    if ((sigaction(SIGSEGV, nullptr, &oldSegvHandler) == 0) && (oldSegvHandler.sa_handler == SIG_DFL))
+        signal(SIGSEGV, _segHandler);
 #endif
     _sigHandler = new SignalHandler(SignalHandler::SIG_INT | SignalHandler::SIG_TERM | SignalHandler::SIG_CLOSE);
 
