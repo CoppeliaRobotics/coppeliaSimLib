@@ -17,6 +17,7 @@
 #include <simFlavor.h>
 #include <imgLoaderSaver.h>
 #include <fstream>
+#include <set>
 #include <boost/algorithm/string.hpp>
 #ifdef SIM_WITH_GUI
 #include <guiApp.h>
@@ -191,6 +192,7 @@ std::string callMethod(int targetObj, const char* method, CScript* currentScript
         funcTable["setTableProperty"] = _method_setTableProperty;
         funcTable["removeProperty"] = _method_removeProperty;
         funcTable["getPropertyName"] = _method_getPropertyName;
+        funcTable["getPropertyNames"] = _method_getPropertyNames;
         funcTable["getPropertyInfo"] = _method_getPropertyInfo;
         funcTable["setPropertyInfo"] = _method_setPropertyInfo;
         funcTable["createCustomObjectClass"] = _method_createCustomObjectClass;
@@ -7297,6 +7299,57 @@ std::string _method_getPropertyName(int targetObj, CScript* currentScript, const
                 else
                     errMsg = SIM_ERROR_TARGET_DOES_NOT_EXIST;
             }
+        }
+    }
+    return errMsg;
+}
+
+std::string _method_getPropertyNames(int targetObj, CScript* currentScript, const CInterfaceStack* inStack, CInterfaceStack* outStack)
+{
+    std::string errMsg;
+    if (checkInputArguments(inStack, &errMsg, {arg_optional | arg_map}))
+    {
+        SPropertyOptions opt;
+        std::string propertyPrefix;
+        withOptionalMap(inStack, 0, errMsg, [&](CInterfaceStackTable* map, std::string& err)
+        {
+            map->fetchStringFromKey("prefix", propertyPrefix, &err);
+            map->fetchInt32FromKey("excludeFlags", opt.excludeFlags, &err);
+        });
+        if (errMsg.size() == 0)
+        {
+            if (propertyPrefix.size() > 0)
+                opt.prefix = propertyPrefix.c_str();
+            std::vector<std::string> propertyNames;
+            std::set<std::string> uniquePropertyNames;
+            int index = 0;
+            while (true)
+            {
+                char* pValue = CALL_C_API(simGetPropertyName, targetObj, index, &opt);
+                if (pValue == nullptr)
+                    break;
+                std::string w1(pValue);
+                delete[] pValue;
+                std::string pName;
+                utils::extractCommaSeparatedWord(w1, pName);
+                if (propertyPrefix.size() > 0)
+                {
+                    if (utils::startsWith(pName.c_str(), propertyPrefix.c_str()))
+                        pName.erase(0, propertyPrefix.size());
+                    if (!pName.empty() && pName[0] == '.')
+                        pName.erase(0, 1);
+                }
+                size_t dotPos = pName.find('.');
+                if (dotPos != std::string::npos)
+                    pName.erase(dotPos);
+                if (!pName.empty() && uniquePropertyNames.insert(pName).second)
+                    propertyNames.push_back(pName);
+                index++;
+            }
+            if (propertyNames.empty() && !App::isTargetValid_t(targetObj))
+                errMsg = SIM_ERROR_TARGET_DOES_NOT_EXIST;
+            else
+                outStack->pushTextArrayOntoStack(propertyNames.data(), propertyNames.size());
         }
     }
     return errMsg;
