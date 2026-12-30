@@ -202,7 +202,13 @@ void _segHandler(int sig)
 #else // DONT_DEMANGLE_BACKTRACE
     backtrace_symbols_fd(callstack, frames, STDERR_FILENO);
 #endif // DONT_DEMANGLE_BACKTRACE
-    exit(1);
+    // Keep the native crash reporter (CrashReporter on macOS, core dumps elsewhere)
+    // working: restore the default disposition and re-raise the original signal.
+    // Do not exit() here, or no crash report / core file will be produced.
+    std::cout.flush();
+    fflush(stderr);
+    signal(sig, SIG_DFL);
+    raise(sig);
 }
 #endif
 
