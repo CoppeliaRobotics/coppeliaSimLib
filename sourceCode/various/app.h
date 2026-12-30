@@ -145,6 +145,8 @@ class App
     static int getPoseProperty_t(int64_t target, const char* pName, CPose& pState);
     static int setColorProperty_t(int64_t target, const char* pName, const float* pState);
     static int getColorProperty_t(int64_t target, const char* pName, float* pState);
+    static int setVectorProperty_t(int64_t target, const char* pName, const std::vector<double>& pState);
+    static int getVectorProperty_t(int64_t target, const char* pName, std::vector<double>& pState);
     static int setFloatArrayProperty_t(int64_t target, const char* pName, const std::vector<double>& pState);
     static int getFloatArrayProperty_t(int64_t target, const char* pName, std::vector<double>& pState);
     static int setIntArrayProperty_t(int64_t target, const char* pName, const std::vector<int>& pState);

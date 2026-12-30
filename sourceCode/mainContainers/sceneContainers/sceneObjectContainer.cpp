@@ -5156,6 +5156,57 @@ int CSceneObjectContainer::getFloatArrayProperty_t(int64_t target, const char* p
     return retVal;
 }
 
+int CSceneObjectContainer::setVectorProperty_t(int64_t target, const char* pName, const std::vector<double>& pState)
+{
+    int retVal = sim_propertyret_unknownproperty;
+    if (target == -1)
+    {
+    }
+    else
+    {
+        CSceneObject* it = getObjectFromHandle(int(target));
+        if (it != nullptr)
+            return it->setVectorProperty(pName, pState);
+        else
+        {
+            /*
+            CPose shapeRelTr;
+            CMesh* mesh = getMeshFromUid(target, &shapeRelTr);
+            if (mesh != nullptr)
+                return mesh->setVectorProperty_mesh(pName, pState, shapeRelTr);
+                */
+        }
+        retVal = sim_propertyret_unknowntarget;
+    }
+    return retVal;
+}
+
+int CSceneObjectContainer::getVectorProperty_t(int64_t target, const char* pName, std::vector<double>& pState) const
+{
+    int retVal = sim_propertyret_unknownproperty;
+    pState.clear();
+    if (target == -1)
+    {
+    }
+    else
+    {
+        CSceneObject* it = getObjectFromHandle(int(target));
+        if (it != nullptr)
+            return it->getVectorProperty(pName, pState);
+        else
+        {
+            /*
+            CPose shapeRelTr;
+            CMesh* mesh = getMeshFromUid(target, &shapeRelTr);
+            if (mesh != nullptr)
+                return mesh->getFloatArrayProperty_mesh(pName, pState, shapeRelTr);
+                */
+        }
+        retVal = sim_propertyret_unknowntarget;
+    }
+    return retVal;
+}
+
 int CSceneObjectContainer::setIntArrayProperty_t(int64_t target, const char* pName, const std::vector<int>& pState)
 {
     int retVal = sim_propertyret_unknownproperty;
@@ -5705,6 +5756,12 @@ std::string CSceneObjectContainer::getModelState(int modelHandle, int debugPos /
                         C3Vector state;
                         result = obj->getVector3Property(name.c_str(), state);
                         dnaString.append(reinterpret_cast<const char*>(state.data), sizeof(state.data));
+                        break;
+                    }
+                    case sim_propertytype_vector: {
+                        std::vector<double> state;
+                        result = obj->getVectorProperty(name.c_str(), state);
+                        dnaString.append(reinterpret_cast<const char*>(state.data()), state.size() * sizeof(double));
                         break;
                     }
                     case sim_propertytype_quaternion: {

@@ -43,6 +43,8 @@ class CSceneObjectCustomizationPart
     int getPoseProperty(const char* pName, CPose& pState) const;
     int setColorProperty(const char* pName, const float* pState);
     int getColorProperty(const char* pName, float* pState) const;
+    int setVectorProperty(const char* pName, const std::vector<double>& pState);
+    int getVectorProperty(const char* pName, std::vector<double>& pState) const;
     int setFloatArrayProperty(const char* pName, const std::vector<double>& pState);
     int getFloatArrayProperty(const char* pName, std::vector<double>& pState) const;
     int setIntArrayProperty(const char* pName, const std::vector<int>& pState);

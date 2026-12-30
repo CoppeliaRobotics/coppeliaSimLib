@@ -2034,6 +2034,176 @@ int simGetVector3Property_internal(int64_t target, const char* ppName, double* p
     return -1;
 }
 
+int simSetVectorProperty_internal(int64_t target, const char* ppName, const double* pState, int r)
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_WRITE_DATA
+    {
+        int retVal = sim_propertyret_invalidname;
+        if (isPropertyNameValid(__func__, ppName)) // only when writing data, we still want to read legacy data
+        {
+            if (r < 0)
+                r = 0;
+            std::string pName(ppName);
+            if ((utils::replaceSubstringStart(pName, CUSTOMDATAPREFIXDOT, CUSTOMDATAPREFIXDOT proptypetag_vector)) || (utils::replaceSubstringStart(pName, SIGNALPREFIXDOT, SIGNALPREFIXDOT proptypetag_vector)))
+            {
+                std::string packed;
+                packed.resize(1 * sizeof(int) + r * sizeof(double));
+                int dims[1] = { r};
+                memcpy(&packed[0], dims, 1 * sizeof(int));
+                if (r > 0)
+                    memcpy(&packed[0] + 1 * sizeof(int), pState, r * sizeof(double));
+                retVal = simSetBufferProperty_internal(target, pName.c_str(), packed.data(), 1 * sizeof(int) + r * sizeof(double));
+            }
+            else
+            {
+                std::vector<double> v;
+                v.assign(pState, pState + r);
+                pName = checkForDeprecation(__func__, pName.c_str(), target);
+                retVal = App::setVectorProperty_t(target, pName.c_str(), v);
+                if (retVal != sim_propertyret_ok)
+                {
+                    std::string pName2 = checkAltName(pName.c_str(), target);
+                    if (!pName2.empty())
+                        retVal = App::setVectorProperty_t(target, pName2.c_str(), v);
+                }
+                if (retVal != sim_propertyret_ok)
+                {
+                    if (retVal == sim_propertyret_unknowntarget)
+                        CApiErrors::setLastError(__func__, SIM_ERROR_TARGET_DOES_NOT_EXIST);
+                    else
+                    {
+                        std::string err("'");
+                        err += pName + "' ";
+                        int info;
+                        std::string infoTxt;
+                        int p = App::getPropertyInfo_t(target, pName.c_str(), info, infoTxt);
+                        if (p < sim_propertytype_start)
+                        {
+                            CApiErrors::setLastError(__func__, (err + SIM_ERROR_UNKNOWN_PROPERTY).c_str());
+                            retVal = sim_propertyret_unknownproperty;
+                        }
+                        else if (p == sim_propertytype_vector)
+                        {
+                            CApiErrors::setLastError(__func__, (err + SIM_ERROR_PROPERTY_CANNOT_BE_WRITTEN).c_str());
+                            retVal = sim_propertyret_notwritable;
+                        }
+                        else
+                        {
+                            if (p == sim_propertytype_floatarray)
+                            {
+                                std::vector<double> w;
+                                w.resize(r);
+                                for (size_t i = 0; i < w.size(); i++)
+                                    w[i] = pState[i];
+                                retVal = App::setFloatArrayProperty_t(target, pName.c_str(), w);
+                            }
+                            if (retVal != sim_propertyret_ok)
+                            {
+                                CApiErrors::setLastError(__func__, (err + SIM_ERROR_PROPERTY_TYPE_MISMATCH).c_str());
+                                retVal = sim_propertyret_typemismatch;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return retVal;
+    }
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_WRITE);
+    return -1;
+}
+
+int simGetVectorProperty_internal(int64_t target, const char* ppName, double** pState, int* r)
+{
+    C_API_START;
+
+    IF_C_API_SIM_OR_UI_THREAD_CAN_READ_DATA
+    {
+        int retVal = sim_propertyret_unavailable;
+        std::string pName(ppName);
+        if ((utils::replaceSubstringStart(pName, CUSTOMDATAPREFIXDOT, CUSTOMDATAPREFIXDOT proptypetag_vector)) || (utils::replaceSubstringStart(pName, SIGNALPREFIXDOT, SIGNALPREFIXDOT proptypetag_vector)))
+        {
+            int l;
+            char* data;
+            retVal = simGetBufferProperty_internal(target, pName.c_str(), &data, &l);
+            if (retVal > 0)
+            {
+                if (l >= 1 * sizeof(int))
+                {
+                    int _r = ((int*)data)[0];
+                    if ((_r * sizeof(double) + 1 * sizeof(int)) == l)
+                    {
+                        r[0] = _r;
+                        pState[0] = new double[_r];
+                        if (_r > 0)
+                            memcpy(pState[0], data + 1 * sizeof(int), _r * sizeof(double));
+                    }
+                    else
+                    {
+                        CApiErrors::setLastError(__func__, SIM_ERROR_PROPERTY_IS_CORRUPT);
+                        retVal = sim_propertyret_corrupt;
+                    }
+                }
+                else
+                {
+                    CApiErrors::setLastError(__func__, SIM_ERROR_PROPERTY_IS_CORRUPT);
+                    retVal = sim_propertyret_corrupt;
+                }
+                delete[] data;
+            }
+        }
+        else
+        {
+            std::vector<double> v;
+            pName = checkForDeprecation(__func__, pName.c_str(), target);
+            retVal = App::getVectorProperty_t(target, pName.c_str(), v);
+            if (retVal != sim_propertyret_ok)
+            {
+                std::string pName2 = checkAltName(pName.c_str(), target);
+                if (!pName2.empty())
+                    retVal = App::getVectorProperty_t(target, pName2.c_str(), v);
+            }
+            if (retVal == sim_propertyret_ok)
+            {
+                pState[0] = new double[v.size()];
+                if (v.size() > 0)
+                   memcpy(pState[0], v.data(), v.size() * sizeof(double));
+                r[0] = (int)v.size();
+            }
+            else if (retVal == sim_propertyret_unknowntarget)
+                CApiErrors::setLastError(__func__, SIM_ERROR_TARGET_DOES_NOT_EXIST);
+            else
+            {
+                std::string err("'");
+                err += pName + "' ";
+                int info;
+                std::string infoTxt;
+                int p = App::getPropertyInfo_t(target, pName.c_str(), info, infoTxt);
+                if (p < sim_propertytype_start)
+                {
+                    CApiErrors::setLastError(__func__, (err + SIM_ERROR_UNKNOWN_PROPERTY).c_str());
+                    retVal = sim_propertyret_unknownproperty;
+                }
+                else if (p == sim_propertytype_vector)
+                {
+                    CApiErrors::setLastError(__func__, (err + SIM_ERROR_PROPERTY_CANNOT_BE_READ).c_str());
+                    retVal = sim_propertyret_notreadable;
+                }
+                else
+                {
+                    CApiErrors::setLastError(__func__, (err + SIM_ERROR_PROPERTY_TYPE_MISMATCH).c_str());
+                    retVal = sim_propertyret_typemismatch;
+                }
+            }
+        }
+        return retVal;
+    }
+    CApiErrors::setLastError(__func__, SIM_ERROR_COULD_NOT_LOCK_RESOURCES_FOR_READ);
+    return -1;
+}
+
 int simSetMatrixProperty_internal(int64_t target, const char* ppName, const double* pState, int r, int c)
 {
     C_API_START;
@@ -2761,6 +2931,8 @@ int simSetFloatArrayProperty_internal(int64_t target, const char* ppName, const 
                                     C3Vector w(v);
                                     retVal = App::setVector3Property_t(target, pName.c_str(), w);
                                 }
+                                else if (p == sim_propertytype_vector)
+                                    retVal = App::setVectorProperty_t(target, pName.c_str(), pState);
                                 else if ((p == sim_propertytype_quaternion) && (vL == 4))
                                 {
                                     CQuaternion w(v, true);
@@ -2889,6 +3061,18 @@ int simGetFloatArrayProperty_internal(int64_t target, const char* ppName, double
                             v[0] = new double[3];
                             w.getData(v[0]);
                             vL[0] = 3;
+                        }
+                    }
+                    else if ((p & 0xff) == sim_propertytype_vector)
+                    {
+                        std::vector<double> w;
+                        retVal = App::getVectorProperty_t(target, pName.c_str(), w);
+                        if (retVal == sim_propertyret_ok)
+                        {
+                            v[0] = new double[w.size()];
+                            for (size_t i = 0; i < w.size(); i++)
+                                v[0][i] = w[i];
+                            vL[0] = w.size();
                         }
                     }
                     else if ((p & 0xff) == sim_propertytype_quaternion)

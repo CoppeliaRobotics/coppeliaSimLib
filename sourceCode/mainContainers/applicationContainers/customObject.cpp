@@ -134,6 +134,12 @@ void CustomObject::_triggerEvent(const char* pName, CCbor* evv /*= nullptr*/)
                     if (getVector3Property(pName, v) == sim_propertyret_ok)
                         ev->appendKeyVector3(pName, v);
                 }
+                else if (t == sim_propertytype_vector)
+                {
+                    std::vector<double> v;
+                    if (getVectorProperty(pName, v) == sim_propertyret_ok)
+                        ev->appendKeyMatrix(pName, v.data(), v.size(), 1);
+                }
                 else if (t == sim_propertytype_quaternion)
                 {
                     CQuaternion v;
@@ -781,6 +787,44 @@ int CustomObject::getColorProperty(const char* pName, float* pState) const
             pState[1] = pp[1];
             pState[2] = pp[2];
             pState[3] = pp[3];
+        }
+    }
+    return retVal;
+}
+
+int CustomObject::setVectorProperty(const char* pName, const std::vector<double>& pState)
+{
+    int retVal = Obj::setVectorProperty(pName, pState);
+    if (retVal == sim_propertyret_unknownproperty)
+    {
+        if (isClass() || _objectCanAddRemoveProperty || _customProperties.hasTypedProperty(pName, sim_propertytype_vector))
+        { // property already exists (with correct type), or we want to set it to a class
+            CMatrix m(pState.size(), 1);
+            m.data.assign(pState.data(), pState.data() + pState.size());
+            if ((!_ignoreSetterGetter) && (!isClass()))
+                _callPropertySetterGetter(pName, SET_SUFFIX, m, [](CInterfaceStack* s, const CMatrix& v) { s->pushMatrixOntoStack(v); }, [](CInterfaceStack* s, CMatrix& v) { return s->getStackMatrix(v); });
+            bool changed = false;
+            retVal = _customProperties.setVectorProperty(pName, m.data, changed);
+            if (changed)
+                _triggerEvent(pName);
+        }
+    }
+    return retVal;
+}
+
+int CustomObject::getVectorProperty(const char* pName, std::vector<double>& pState) const
+{
+    pState.clear();
+    int retVal = Obj::getVectorProperty(pName, pState);
+    if (retVal == sim_propertyret_unknownproperty)
+    {
+        retVal = _customProperties.getVectorProperty(pName, pState);
+        if ((retVal == sim_propertyret_ok) && (!_ignoreSetterGetter) && (!isClass()))
+        {
+            CMatrix m(pState.size(), 1);
+            m.data.assign(pState.data(), pState.data() + pState.size());
+            _callPropertySetterGetter(pName, GET_SUFFIX, m, [](CInterfaceStack* s, const CMatrix& v) { s->pushMatrixOntoStack(v); }, [](CInterfaceStack* s, CMatrix& v) { return s->getStackMatrix(v); });
+            pState = m.data;
         }
     }
     return retVal;

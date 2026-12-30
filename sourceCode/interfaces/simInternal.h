@@ -65,6 +65,8 @@ int simSetIntArray2Property_internal(int64_t target, const char* pName, const in
 int simGetIntArray2Property_internal(int64_t target, const char* pName, int* pState);
 int simSetVector3Property_internal(int64_t target, const char* pName, const double* pState);
 int simGetVector3Property_internal(int64_t target, const char* pName, double* pState);
+int simSetVectorProperty_internal(int64_t target, const char* pName, const double* pState, int r);
+int simGetVectorProperty_internal(int64_t target, const char* pName, double** pState, int* r);
 int simSetMatrixProperty_internal(int64_t target, const char* pName, const double* pState, int r, int c);
 int simGetMatrixProperty_internal(int64_t target, const char* pName, double** pState, int* r, int* c);
 int simSetQuaternionProperty_internal(int64_t target, const char* pName, const double* pState);

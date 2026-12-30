@@ -263,6 +263,8 @@ SIM_DLLEXPORT int simSetIntArray2Property(int64_t target, const char* pName, con
 SIM_DLLEXPORT int simGetIntArray2Property(int64_t target, const char* pName, int* pState);
 SIM_DLLEXPORT int simSetVector3Property(int64_t target, const char* pName, const double* pState);
 SIM_DLLEXPORT int simGetVector3Property(int64_t target, const char* pName, double* pState);
+SIM_DLLEXPORT int simSetVectorProperty(int64_t target, const char* pName, const double* pState, int r);
+SIM_DLLEXPORT int simGetVectorProperty(int64_t target, const char* pName, double** pState, int* r);
 SIM_DLLEXPORT int simSetMatrixProperty(int64_t target, const char* pName, const double* pState, int r, int c);
 SIM_DLLEXPORT int simGetMatrixProperty(int64_t target, const char* pName, double** pState, int* r, int* c);
 SIM_DLLEXPORT int simSetQuaternionProperty(int64_t target, const char* pName, const double* pState);

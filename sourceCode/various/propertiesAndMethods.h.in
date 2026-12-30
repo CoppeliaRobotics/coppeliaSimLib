@@ -60,6 +60,7 @@ struct SProperty {
 #define proptypetag_intarray2 "&ivect2&."
 #define proptypetag_long "&lng&."
 #define proptypetag_vector3 "&vect3&."
+#define proptypetag_vector "&vectX&."
 #define proptypetag_quaternion "&quat&."
 #define proptypetag_pose "&pose&."
 #define proptypetag_color "&co4&."

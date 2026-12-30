@@ -6735,6 +6735,29 @@ int CSceneObject::getColorProperty(const char* ppName, float* pState) const
     return retVal;
 }
 
+int CSceneObject::setVectorProperty(const char* ppName, const std::vector<double>& pState)
+{
+    int retVal = Obj::setVectorProperty(ppName, pState);
+    if ((retVal == sim_propertyret_unknownproperty) && (_sceneObjectCustomizationPart != nullptr))
+        retVal = _sceneObjectCustomizationPart->setVectorProperty(ppName, pState);
+    if (retVal == sim_propertyret_unknownproperty)
+    {
+    }
+    return retVal;
+}
+
+int CSceneObject::getVectorProperty(const char* ppName, std::vector<double>& pState) const
+{
+    pState.clear();
+    int retVal = Obj::getVectorProperty(ppName, pState);
+    if ((retVal == sim_propertyret_unknownproperty) && (_sceneObjectCustomizationPart != nullptr))
+        retVal = _sceneObjectCustomizationPart->getVectorProperty(ppName, pState);
+    if (retVal == sim_propertyret_unknownproperty)
+    {
+    }
+    return retVal;
+}
+
 int CSceneObject::setFloatArrayProperty(const char* ppName, const std::vector<double>& pState)
 {
     int retVal = Obj::setFloatArrayProperty(ppName, pState);

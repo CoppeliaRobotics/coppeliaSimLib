@@ -3318,6 +3318,75 @@ int App::getColorProperty_t(int64_t target, const char* ppName, float* pState)
     return retVal;
 }
 
+int App::setVectorProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
+{
+    int retVal = sim_propertyret_unknownproperty;
+    if (!_resolveTarget(target))
+        retVal = sim_propertyret_unknowntarget;
+
+    const char* pName = ppName;
+    if (target == sim_handle_app)
+    {
+    }
+    else if ((target >= sim_object_scriptstart) && (target <= sim_object_scriptend))
+    { // sandbox, main, add-ons, or old associated scripts:
+        CScript* script = scenes->getScriptFromHandle(int(target));
+        if (script != nullptr)
+        {
+          //const char* pName = ppName;
+          //retVal = script->setVectorProperty(pName, v, vL);
+        }
+        else
+            retVal = sim_propertyret_unknowntarget;
+    }
+    else if ((target >= sim_object_stackstart) && (target <= sim_object_stackend))
+        retVal = scenes->interfaceStackContainer->setVectorProperty_t(target, ppName, pState);
+    else if ((target >= sim_object_customclassstart) && (target < sim_object_customappend) && (scenes != nullptr)) // don't forget classes!
+        retVal = scenes->customObjects->setVectorProperty_t(target, ppName, pState);
+    else if ((target >= sim_object_sceneobjectclassstart) && (target < sim_object_sceneobjectclassend) && (scenes != nullptr))
+        retVal = scenes->customSceneObjectClasses->setVectorProperty_t(target, ppName, pState);
+    else if (scene != nullptr)
+        retVal = scene->setVectorProperty_t(target, pName, pState);
+    else
+        retVal = sim_propertyret_unknowntarget;
+    return retVal;
+}
+
+int App::getVectorProperty_t(int64_t target, const char* ppName, std::vector<double>& pState)
+{
+    int retVal = sim_propertyret_unknownproperty;
+    if (!_resolveTarget(target))
+        retVal = sim_propertyret_unknowntarget;
+
+    pState.clear();
+    const char* pName = ppName;
+    if (target == sim_handle_app)
+    {
+    }
+    else if ((target >= sim_object_scriptstart) && (target <= sim_object_scriptend))
+    { // sandbox, main, add-ons, or old associated scripts:
+        CScript* script = scenes->getScriptFromHandle(int(target));
+        if (script != nullptr)
+        {
+          //const char* pName = ppName;
+          //retVal = script->getVectorProperty(pName, pState);
+        }
+        else
+            retVal = sim_propertyret_unknowntarget;
+    }
+    else if ((target >= sim_object_stackstart) && (target <= sim_object_stackend))
+        retVal = scenes->interfaceStackContainer->getVectorProperty_t(target, ppName, pState);
+    else if ((target >= sim_object_customclassstart) && (target < sim_object_customappend) && (scenes != nullptr)) // don't forget classes!
+        retVal = scenes->customObjects->getVectorProperty_t(target, ppName, pState);
+    else if ((target >= sim_object_sceneobjectclassstart) && (target < sim_object_sceneobjectclassend) && (scenes != nullptr))
+        retVal = scenes->customSceneObjectClasses->getVectorProperty_t(target, ppName, pState);
+    else if (scene != nullptr)
+        retVal = scene->getVectorProperty_t(target, pName, pState);
+    else
+        retVal = sim_propertyret_unknowntarget;
+    return retVal;
+}
+
 int App::setFloatArrayProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
 {
     int retVal = sim_propertyret_unknownproperty;

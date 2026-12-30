@@ -622,6 +622,24 @@ int CustomObjectContainer::getColorProperty_t(int64_t target, const char* ppName
     return retVal;
 }
 
+int CustomObjectContainer::setVectorProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
+{
+    int retVal = sim_propertyret_unknowntarget;
+    CustomObject* obj = getItem(target);
+    if (obj != nullptr)
+        retVal = obj->setVectorProperty(ppName, pState);
+    return retVal;
+}
+
+int CustomObjectContainer::getVectorProperty_t(int64_t target, const char* ppName, std::vector<double>& pState) const
+{
+    int retVal = sim_propertyret_unknowntarget;
+    CustomObject* obj = getItem(target);
+    if (obj != nullptr)
+        retVal = obj->getVectorProperty(ppName, pState);
+    return retVal;
+}
+
 int CustomObjectContainer::setFloatArrayProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
 {
     int retVal = sim_propertyret_unknowntarget;

@@ -183,6 +183,8 @@ std::string callMethod(int targetObj, const char* method, CScript* currentScript
         funcTable["setVector3Property"] = _method_setVector3Property;
         funcTable["getMatrixProperty"] = _method_getMatrixProperty;
         funcTable["setMatrixProperty"] = _method_setMatrixProperty;
+        funcTable["getVectorProperty"] = _method_getVectorProperty;
+        funcTable["setVectorProperty"] = _method_setVectorProperty;
         funcTable["getMethodProperty"] = _method_getMethodProperty;
         funcTable["setMethodProperty"] = _method_setMethodProperty;
         funcTable["getTableProperty"] = _method_getTableProperty;
@@ -948,6 +950,14 @@ CMatrix fetchMatrix(const CInterfaceStack* inStack, int index)
         const CInterfaceStackObject* obj = inStack->getStackObjectFromIndex(index);
         if (obj->getObjectType() == sim_stackitem_matrix)
             return CMatrix(((CInterfaceStackMatrix*)obj)->getValue()[0]);
+        else if (obj->getObjectType() == sim_stackitem_table)
+        {
+            const CInterfaceStackTable* tbl = (CInterfaceStackTable*)obj;
+            std::vector<double> w;
+            w.resize(tbl->getArraySize());
+            tbl->getDoubleArray(w.data(), tbl->getArraySize());
+            return CMatrix(w.size(), 1, w.data());
+        }
     }
     return CMatrix();
 }
@@ -6895,6 +6905,79 @@ std::string _method_setVector3Property(int targetObj, CScript* currentScript, co
         if (errMsg.size() == 0)
         {
             if (CALL_C_API(simSetVector3Property, targetObj, pName.c_str(), pValue.data) > 0)
+            {
+                if ((currentScript != nullptr) && utils::startsWith(pName.c_str(), SIGNALPREFIXDOT))
+                {
+                    std::string nn(pName);
+                    if (targetObj == sim_handle_app)
+                        nn = "app." + nn;
+                    else if (targetObj != sim_handle_scene)
+                        nn = "obj." + nn;
+                    currentScript->signalSet(nn.c_str(), targetObj);
+                }
+            }
+            else
+            {
+                errMsg = CApiErrors::getAndClearLastError();
+                if (noError)
+                    errMsg.clear();
+            }
+        }
+    }
+    return errMsg;
+}
+
+std::string _method_getVectorProperty(int targetObj, CScript* currentScript, const CInterfaceStack* inStack, CInterfaceStack* outStack)
+{
+    std::string errMsg;
+    if (checkInputArguments(inStack, &errMsg, {arg_string, arg_optional | arg_map}))
+    {
+        std::string pName = fetchText(inStack, 0);
+        bool noError = false;
+        withOptionalMap(inStack, 1, errMsg, [&](CInterfaceStackTable* map, std::string& err)
+        {
+            map->fetchBoolFromKey("noError", noError, &err);
+        });
+        if (errMsg.size() == 0)
+        {
+            double* pValue;
+            int r;
+            if (CALL_C_API(simGetVectorProperty, targetObj, pName.c_str(), &pValue, &r) > 0)
+            {
+                CMatrix m(r, 1);
+                m.data.assign(pValue, pValue + r);
+                outStack->pushMatrixOntoStack(m);
+                delete[] pValue;
+            }
+            else
+            {
+                errMsg = CApiErrors::getAndClearLastError();
+                if (noError)
+                {
+                    outStack->pushNullOntoStack();
+                    errMsg.clear();
+                }
+            }
+        }
+    }
+    return errMsg;
+}
+
+std::string _method_setVectorProperty(int targetObj, CScript* currentScript, const CInterfaceStack* inStack, CInterfaceStack* outStack)
+{
+    std::string errMsg;
+    if (checkInputArguments(inStack, &errMsg, {arg_string, arg_matrix, -1, 1, arg_optional | arg_map}))
+    {
+        std::string pName = fetchText(inStack, 0);
+        CMatrix pValue = fetchMatrix(inStack, 1);
+        bool noError = false;
+        withOptionalMap(inStack, 2, errMsg, [&](CInterfaceStackTable* map, std::string& err)
+        {
+            map->fetchBoolFromKey("noError", noError, &err);
+        });
+        if (errMsg.size() == 0)
+        {
+            if (CALL_C_API(simSetVectorProperty, targetObj, pName.c_str(), pValue.data.data(), pValue.rows) > 0)
             {
                 if ((currentScript != nullptr) && utils::startsWith(pName.c_str(), SIGNALPREFIXDOT))
                 {

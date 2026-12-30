@@ -1032,6 +1032,7 @@ const SLuaVariables simLuaVariables[] = {
     {"sim.propertytype_intarray2", sim_propertytype_intarray2},
     {"sim.propertytype_long", sim_propertytype_long},
     {"sim.propertytype_vector3", sim_propertytype_vector3},
+    {"sim.propertytype_vector", sim_propertytype_vector},
     {"sim.propertytype_quaternion", sim_propertytype_quaternion},
     {"sim.propertytype_pose", sim_propertytype_pose},
     {"sim.propertytype_color", sim_propertytype_color},

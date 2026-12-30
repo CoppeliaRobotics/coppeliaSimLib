@@ -46,6 +46,8 @@ class CustomSceneObjectClassContainer
     int getPoseProperty_t(int64_t target, const char* pName, CPose& pState) const;
     int setColorProperty_t(int64_t target, const char* pName, const float* pState);
     int getColorProperty_t(int64_t target, const char* pName, float* pState) const;
+    int setVectorProperty_t(int64_t target, const char* pName, const std::vector<double>& pState);
+    int getVectorProperty_t(int64_t target, const char* pName, std::vector<double>& pState) const;
     int setFloatArrayProperty_t(int64_t target, const char* pName, const std::vector<double>& pState);
     int getFloatArrayProperty_t(int64_t target, const char* pName, std::vector<double>& pState) const;
     int setIntArrayProperty_t(int64_t target, const char* pName, const std::vector<int>& pState);

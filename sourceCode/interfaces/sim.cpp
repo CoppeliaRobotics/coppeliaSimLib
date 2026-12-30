@@ -1305,6 +1305,16 @@ SIM_DLLEXPORT int simGetVector3Property(int64_t target, const char* pName, doubl
     return simGetVector3Property_internal(target, pName, pState);
 }
 
+SIM_DLLEXPORT int simSetVectorProperty(int64_t target, const char* pName, const double* pState, int r)
+{
+    return simSetVectorProperty_internal(target, pName, pState, r);
+}
+
+SIM_DLLEXPORT int simGetVectorProperty(int64_t target, const char* pName, double** pState, int* r)
+{
+    return simGetVectorProperty_internal(target, pName, pState, r);
+}
+
 SIM_DLLEXPORT int simSetMatrixProperty(int64_t target, const char* pName, const double* pState, int r, int c)
 {
     return simSetMatrixProperty_internal(target, pName, pState, r, c);

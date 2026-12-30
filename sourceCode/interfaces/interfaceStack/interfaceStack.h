@@ -156,6 +156,8 @@ class CInterfaceStack : public Obj
     int getBufferProperty(const char* pName, std::string& pState) const override;
     int setVector3Property(const char* pName, const C3Vector& pState) override;
     int getVector3Property(const char* pName, C3Vector& pState) const override;
+    int setVectorProperty(const char* pName, const std::vector<double>& pState) override;
+    int getVectorProperty(const char* pName, std::vector<double>& pState) const override;
     int setMatrixProperty(const char* pName, const CMatrix& pState) override;
     int getMatrixProperty(const char* pName, CMatrix& pState) const override;
     int setQuaternionProperty(const char* pName, const CQuaternion& pState) override;

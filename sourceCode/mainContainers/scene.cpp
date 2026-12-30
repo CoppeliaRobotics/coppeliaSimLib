@@ -3586,6 +3586,73 @@ int CScene::getColorProperty_t(int64_t target, const char* ppName, float* pState
     return retVal;
 }
 
+int CScene::setVectorProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
+{
+    int retVal = sim_propertyret_unknownproperty;
+
+    if (target == sim_handle_scene)
+    {
+        const char* pName = ppName;
+      //  if (dynamics != nullptr)
+      //      retVal = dynamics->setVectorProperty(pName, pState);
+        if ((retVal == sim_propertyret_unknownproperty) && (sceneObjects != nullptr))
+            retVal = sceneObjects->setVectorProperty_t(-1, pName, pState);
+        if (retVal == sim_propertyret_unknownproperty)
+        {
+        }
+    }
+    else if (((target >= sim_object_sceneobjectstart) && (target <= sim_object_sceneobjectend)) || (target >= sim_object_variousstart))
+    {
+        const char* pName = ppName;
+        retVal = sceneObjects->setVectorProperty_t(target, pName, pState);
+    }
+    else if ((target >= sim_object_collectionstart) && (target <= sim_object_collectionend))
+    {
+    }
+    else if ((target >= sim_object_drawingstart) && (target <= sim_object_drawingend))
+    {
+    }
+    else if ((target >= sim_object_customscenestart) && (target < sim_object_customsceneend))
+        retVal = customObjects->setVectorProperty_t(target, ppName, pState);
+    else
+        retVal = sim_propertyret_unknowntarget;
+    return retVal;
+}
+
+int CScene::getVectorProperty_t(int64_t target, const char* ppName, std::vector<double>& pState) const
+{
+    int retVal = sim_propertyret_unknownproperty;
+
+    pState.clear();
+    if (target == sim_handle_scene)
+    {
+        const char* pName = ppName;
+    //    if (dynamics != nullptr)
+    //        retVal = dynamics->getVectorProperty(pName, pState);
+        if ((retVal == sim_propertyret_unknownproperty) && (sceneObjects != nullptr))
+            retVal = sceneObjects->getVectorProperty_t(-1, pName, pState);
+        if (retVal == sim_propertyret_unknownproperty)
+        {
+        }
+    }
+    else if (((target >= sim_object_sceneobjectstart) && (target <= sim_object_sceneobjectend)) || (target >= sim_object_variousstart))
+    {
+        const char* pName = ppName;
+        retVal = sceneObjects->getVectorProperty_t(target, pName, pState);
+    }
+    else if ((target >= sim_object_collectionstart) && (target <= sim_object_collectionend))
+    {
+    }
+    else if ((target >= sim_object_drawingstart) && (target <= sim_object_drawingend))
+    {
+    }
+    else if ((target >= sim_object_customscenestart) && (target < sim_object_customsceneend))
+        retVal = customObjects->getVectorProperty_t(target, ppName, pState);
+    else
+        retVal = sim_propertyret_unknowntarget;
+    return retVal;
+}
+
 int CScene::setFloatArrayProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
 {
     int retVal = sim_propertyret_unknownproperty;

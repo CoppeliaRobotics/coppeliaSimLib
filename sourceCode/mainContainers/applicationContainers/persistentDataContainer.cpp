@@ -397,6 +397,13 @@ void CPersistentDataContainer::appendEventData(const char* dataName, CCbor* ev, 
                 tg = CUSTOMDATAPREFIXDOT + tg;
                 ev->appendKeyVector3(tg.c_str(), (double*)dat.data());
             }
+            else if (tg.find(proptypetag_vector) != std::string::npos)
+            {
+                tg.erase(0, p + 2);
+                tg = CUSTOMDATAPREFIXDOT + tg;
+                int r = ((int*)dat.data())[0];
+                ev->appendKeyMatrix(tg.c_str(), (double*)(dat.data() + 1 * sizeof(int)), r, 1);
+            }
             else if (tg.find(proptypetag_quaternion) != std::string::npos)
             {
                 tg.erase(0, p + 2);

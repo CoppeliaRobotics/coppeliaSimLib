@@ -287,6 +287,24 @@ int CInterfaceStackContainer::getColorProperty_t(int64_t target, const char* ppN
     return retVal;
 }
 
+int CInterfaceStackContainer::setVectorProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
+{
+    int retVal = sim_propertyret_unknowntarget;
+    CInterfaceStack* stack = getStack(target);
+    if (stack != nullptr)
+        retVal = stack->setVectorProperty(ppName, pState);
+    return retVal;
+}
+
+int CInterfaceStackContainer::getVectorProperty_t(int64_t target, const char* ppName, std::vector<double>& pState) const
+{
+    int retVal = sim_propertyret_unknowntarget;
+    CInterfaceStack* stack = getStack(target);
+    if (stack != nullptr)
+        retVal = stack->getVectorProperty(ppName, pState);
+    return retVal;
+}
+
 int CInterfaceStackContainer::setFloatArrayProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
 {
     int retVal = sim_propertyret_unknowntarget;

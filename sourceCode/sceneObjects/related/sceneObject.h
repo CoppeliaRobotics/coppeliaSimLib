@@ -135,6 +135,8 @@ class CSceneObject : public Obj
     virtual int getPoseProperty(const char* pName, CPose& pState) const  override;
     virtual int setColorProperty(const char* pName, const float* pState) override;
     virtual int getColorProperty(const char* pName, float* pState) const  override;
+    virtual int setVectorProperty(const char* pName, const std::vector<double>& pState) override;
+    virtual int getVectorProperty(const char* pName, std::vector<double>& pState) const  override;
     virtual int setFloatArrayProperty(const char* pName, const std::vector<double>& pState) override;
     virtual int getFloatArrayProperty(const char* pName, std::vector<double>& pState) const  override;
     virtual int setIntArrayProperty(const char* pName, const std::vector<int>& pState) override;

@@ -37,6 +37,7 @@ static std::vector<std::pair<int, std::string>> propertyTypes = {
     {sim_propertytype_enum, proptypetag_enum},
     {sim_propertytype_group, proptypetag_group},
     {sim_propertytype_color3, proptypetag_color3},
+    {sim_propertytype_vector, proptypetag_vector},
 
     {sim_propertytype_buffer, proptypetag_buffer}, // keep always at the end
 };
@@ -66,6 +67,7 @@ static std::map<int, std::string> propertyStrings = {
     {sim_propertytype_enum, proptypetag_enum},
     {sim_propertytype_group, proptypetag_group},
     {sim_propertytype_color3, proptypetag_color3},
+    {sim_propertytype_vector, proptypetag_vector},
 
     {sim_propertytype_buffer, proptypetag_buffer},
 };
@@ -119,6 +121,8 @@ class Obj
     virtual int getPoseProperty(const char* pName, CPose& pState) const { return sim_propertyret_unknownproperty; }
     virtual int setColorProperty(const char* pName, const float* pState) { return sim_propertyret_unknownproperty; }
     virtual int getColorProperty(const char* pName, float* pState) const { return sim_propertyret_unknownproperty; }
+    virtual int setVectorProperty(const char* pName, const std::vector<double>& pState) { return sim_propertyret_unknownproperty; }
+    virtual int getVectorProperty(const char* pName, std::vector<double>& pState) const { return sim_propertyret_unknownproperty; }
     virtual int setFloatArrayProperty(const char* pName, const std::vector<double>& pState) { return sim_propertyret_unknownproperty; }
     virtual int getFloatArrayProperty(const char* pName, std::vector<double>& pState) const { return sim_propertyret_unknownproperty; }
     virtual int setIntArrayProperty(const char* pName, const std::vector<int>& pState) { return sim_propertyret_unknownproperty; }

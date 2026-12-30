@@ -2489,6 +2489,106 @@ int CInterfaceStack::getVector3Property(const char*ppName, C3Vector& pState) con
     return retVal;
 }
 
+int CInterfaceStack::setVectorProperty(const char*ppName, const std::vector<double>& pState)
+{
+    std::string key;
+    int stackIndex;
+    int retVal = _getStackLocation_write(ppName, stackIndex, key);
+    if (retVal == 0)
+    {
+        retVal = sim_propertyret_unknownproperty;
+        if (key.size() == 0)
+        {
+            CInterfaceStackMatrix* m = new CInterfaceStackMatrix(pState.data(), pState.size(), 1);
+            replaceStackObjectFromIndex(stackIndex, m);
+            retVal = sim_propertyret_ok;
+        }
+        else
+        { // we want to append an array or map item
+            CInterfaceStackObject* obj = getStackObjectFromIndex(stackIndex);
+            if (obj->getObjectType() == sim_stackitem_table)
+            {
+                CInterfaceStackTable* tbl = (CInterfaceStackTable*)obj;
+                if (key == "@arrayAppend@")
+                {
+                    if (tbl->isTableArray())
+                    {
+                        CInterfaceStackMatrix* m = new CInterfaceStackMatrix(pState.data(), pState.size(), 1);
+                        tbl->appendArrayObject(m);
+                        retVal = sim_propertyret_ok;
+                    }
+                }
+                else
+                {
+                    if (tbl->isTableMap())
+                    {
+                        CInterfaceStackMatrix* m = new CInterfaceStackMatrix(pState.data(), pState.size(), 1);
+                        tbl->appendMapObject_object(key.c_str(), m);
+                        retVal = sim_propertyret_ok;
+                    }
+                }
+            }
+        }
+    }
+    return retVal;
+}
+
+int CInterfaceStack::getVectorProperty(const char*ppName, std::vector<double>& pState) const
+{
+    std::string key;
+    int arrIndex;
+    int stackIndex;
+    int retVal = _getStackLocation_read(ppName, stackIndex, key, arrIndex);
+    if (retVal == 0)
+    {
+        retVal = sim_propertyret_unknownproperty;
+        if (key.size() == 0)
+        {
+            CInterfaceStackObject* it = getStackObjectFromIndex(stackIndex);
+            if (it != nullptr)
+            {
+                if (it->getObjectType() == sim_stackitem_matrix)
+                {
+                    CInterfaceStackMatrix* m = (CInterfaceStackMatrix*)it;
+                    const CMatrix* w = m->getValue();
+                    if (w->cols == 1)
+                    {
+                        pState = w->data;
+                        retVal = sim_propertyret_ok;
+                    }
+                }
+            }
+        }
+        else
+        { // we want to read a specific array/map item
+            CInterfaceStackObject* obj = getStackObjectFromIndex(stackIndex);
+            if (obj->getObjectType() == sim_stackitem_table)
+            {
+                CInterfaceStackTable* tbl = (CInterfaceStackTable*)obj;
+                CInterfaceStackObject* it = nullptr;
+                if (arrIndex >= 0)
+                    it = tbl->getArrayItemAtIndex(arrIndex);
+                else
+                    it = tbl->getMapObject(key.c_str());
+                if (it != nullptr)
+                {
+                    if (it->getObjectType() == sim_stackitem_matrix)
+                    {
+                        CInterfaceStackMatrix* m = (CInterfaceStackMatrix*)it;
+                        const CMatrix* w = m->getValue();
+                        if (w->cols == 1)
+                        {
+                            pState = w->data;
+                            retVal = sim_propertyret_ok;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return retVal;
+}
+
 int CInterfaceStack::setMatrixProperty(const char*ppName, const CMatrix& pState)
 {
     std::string key;

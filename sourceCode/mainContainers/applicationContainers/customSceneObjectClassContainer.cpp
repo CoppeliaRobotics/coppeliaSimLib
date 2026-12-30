@@ -362,6 +362,24 @@ int CustomSceneObjectClassContainer::getColorProperty_t(int64_t target, const ch
     return retVal;
 }
 
+int CustomSceneObjectClassContainer::setVectorProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
+{
+    int retVal = sim_propertyret_unknowntarget;
+    CSceneObject* obj = getClass(target);
+    if (obj != nullptr)
+        retVal = obj->setVectorProperty(ppName, pState);
+    return retVal;
+}
+
+int CustomSceneObjectClassContainer::getVectorProperty_t(int64_t target, const char* ppName, std::vector<double>& pState) const
+{
+    int retVal = sim_propertyret_unknowntarget;
+    CSceneObject* obj = getClass(target);
+    if (obj != nullptr)
+        retVal = obj->getVectorProperty(ppName, pState);
+    return retVal;
+}
+
 int CustomSceneObjectClassContainer::setFloatArrayProperty_t(int64_t target, const char* ppName, const std::vector<double>& pState)
 {
     int retVal = sim_propertyret_unknowntarget;
