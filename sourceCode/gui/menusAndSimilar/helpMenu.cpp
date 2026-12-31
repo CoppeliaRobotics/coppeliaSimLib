@@ -44,8 +44,6 @@ void CHelpMenu::addMenu(VMenu* menu)
         VMenu* debugMenu = new VMenu();
         debugMenu->appendMenuItem(true, !CViewableBase::getFrustumCullingEnabled(), DISABLE_FRUSTUM_CULLING_DEBUG_CMD,
                                   "Disable frustum culling", true);
-        debugMenu->appendMenuItem(true, !CDistanceRoutine::getDistanceCachingEnabled(), DISABLE_DISTANCE_CACHING_DEBUG_CMD,
-                                  "Disable distance caching", true);
         menu->appendMenuAndDetach(debugMenu, true, "Debug");
     }
     if (CSimFlavor::getBoolVal(13))
@@ -109,14 +107,6 @@ bool CHelpMenu::processCommand(int commandID)
         IF_UI_EVENT_CAN_READ_DATA
         {
             CViewableBase::setFrustumCullingEnabled(!CViewableBase::getFrustumCullingEnabled());
-        }
-        return (true);
-    }
-    if (commandID == DISABLE_DISTANCE_CACHING_DEBUG_CMD)
-    {
-        IF_UI_EVENT_CAN_READ_DATA
-        {
-            CDistanceRoutine::setDistanceCachingEnabled(!CDistanceRoutine::getDistanceCachingEnabled());
         }
         return (true);
     }

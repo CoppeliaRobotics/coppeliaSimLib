@@ -8,14 +8,6 @@ struct SExtCache
     uint64_t cache;
 };
 
-struct SMovementCoherency
-{
-    int object1Id;
-    int object2Id;
-    CPose object1Tr;
-    CPose object2Tr;
-};
-
 class COcTree;
 class CPointCloud;
 
@@ -121,9 +113,7 @@ class CDistanceRoutine
 
     static uint64_t getExtendedCacheValue(int id);
     static int insertExtendedCacheValue(uint64_t value);
-    static bool getOctreesHaveCoherentMovement(COcTree* octree1, COcTree* octree2);
     static bool _distanceCachingOff;
     static std::vector<SExtCache> _extendedCacheBuffer;
     static int _nextExtendedCacheId;
-    static std::vector<SMovementCoherency> _objectCoherency;
 };

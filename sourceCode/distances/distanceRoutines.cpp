@@ -5,7 +5,6 @@
 bool CDistanceRoutine::_distanceCachingOff = false;
 std::vector<SExtCache> CDistanceRoutine::_extendedCacheBuffer;
 int CDistanceRoutine::_nextExtendedCacheId = 1;
-std::vector<SMovementCoherency> CDistanceRoutine::_objectCoherency;
 
 bool CDistanceRoutine::getDistanceCachingEnabled()
 {
@@ -36,40 +35,6 @@ int CDistanceRoutine::insertExtendedCacheValue(uint64_t value)
     c.cache = value;
     _extendedCacheBuffer.insert(_extendedCacheBuffer.begin(), c);
     return (_nextExtendedCacheId++);
-}
-
-bool CDistanceRoutine::getOctreesHaveCoherentMovement(COcTree* octree1, COcTree* octree2)
-{
-    bool retVal = false;
-    C3Vector hs1;
-    CPose tr1(octree1->getCumulativeTransformation() * octree1->getBB(&hs1));
-    C3Vector hs2;
-    CPose tr2(octree2->getCumulativeTransformation() * octree2->getBB(&hs2));
-    for (size_t i = 0; i < _objectCoherency.size(); i++)
-    {
-        if ((_objectCoherency[i].object1Id == octree1->getObjectHandle()) &&
-            (_objectCoherency[i].object2Id == octree2->getObjectHandle()))
-        {
-            double s1 = 0.2 * sqrt(pow(hs1(0), 2.0) + pow(hs1(1), 2.0) + pow(hs1(2), 2.0));
-            double s2 = 0.2 * sqrt(pow(hs2(0), 2.0) + pow(hs2(1), 2.0) + pow(hs2(2), 2.0));
-            if (((tr1.X - _objectCoherency[i].object1Tr.X).getLength() < s1) &&
-                ((tr2.X - _objectCoherency[i].object2Tr.X).getLength() < s2))
-            { // we have positional coherency
-                CQuaternion q1(tr1.Q.getInverse() * tr2.Q);
-                CQuaternion q2(_objectCoherency[i].object1Tr.Q.getInverse() * _objectCoherency[i].object2Tr.Q);
-                retVal = q1.getAngleBetweenQuaternions(q2) < 20.0 * piValue / 180.0; // this is angular coherency
-            }
-            _objectCoherency.erase(_objectCoherency.begin() + i);
-            break;
-        }
-    }
-    SMovementCoherency co;
-    co.object1Id = octree1->getObjectHandle();
-    co.object2Id = octree2->getObjectHandle();
-    co.object1Tr = tr1;
-    co.object2Tr = tr2;
-    _objectCoherency.push_back(co);
-    return (retVal);
 }
 
 //---------------------------- GENERAL DISTANCE QUERIES ---------------------------
@@ -532,7 +497,6 @@ bool CDistanceRoutine::_getOctreeOctreeDistanceIfSmaller(COcTree* octree1, COcTr
         cache1V = 0;
         cache2V = 0;
     }
-    bool hasCoherency = getOctreesHaveCoherentMovement(octree1, octree2);
     C3Vector distPt1;
     C3Vector distPt2;
     if (App::scenes->pluginContainer->geomPlugin_getOctreeOctreeDistanceIfSmaller(
