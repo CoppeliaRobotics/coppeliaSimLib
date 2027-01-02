@@ -805,10 +805,31 @@ void CMarker::pushNakedGenesisEvents(CCbor* ev /*= nullptr*/)
             ev->appendKeyInt32Array(prop(PropMarker::indices).name, ind.data(), ind.size());
             ev->appendKeyMatrix(prop(PropMarker::normals).name, norm.data(), 3, norm.size() / 3, false);
         }
-        _updateMarkerEvent(false, ev);
+        //_updateMarkerEvent(false, ev); points set in pushDependencyDataEvents
         CSceneObject::pushNakedGenesisEvents(ev);
         if (createdHere)
             App::scenes->pushEvent();
+    }
+}
+
+void CMarker::pushDependencyDataEvents(CCbor* ev /*= nullptr*/) const
+{
+    if (_isInScene && App::scenes->getEventsEnabled())
+    {
+        /*
+        CCbor* ev = App::scenes->createSceneObjectChangedEvent(_objectHandle, false, prop(PropCamera::trackedObject).name, false);
+        CSceneObject::pushDependencyDataEvents(ev);
+        //ev->appendKeyHandle(prop(PropCamera::trackedObject).name, _trackedObjectHandle);
+        App::scenes->pushEvent();
+        */
+        CCbor* ev = App::scenes->createEvent(EVENTTYPE_POINTDATAADDED, _objectHandle, _objectHandle, "add", false);
+        ev->appendKeyMatrix(prop(PropMarker::points).name, _pts.data(), 3, _pts.size() / 3, false);
+        ev->appendKeyMatrix(prop(PropMarker::quaternions).name, _quats.data(), 4, _quats.size() / 4, false);
+        ev->appendKeyMatrix(prop(PropMarker::sizes).name, _sizes.data(), 3, _sizes.size() / 3, false);
+        ev->appendKeyUint8Array(prop(PropMarker::colors).name, _rgba.data(), _rgba.size());
+        ev->appendKeyInt64Array(prop(PropMarker::ids).name, _ids.data(), _ids.size());
+        ev->appendKeyBool("clear", true);
+        App::scenes->pushEvent();
     }
 }
 
@@ -1580,7 +1601,52 @@ int CMarker::getPropertyInfo(const char* ppName, int& info, std::string& infoTxt
     return retVal;
 }
 
-void CMarker::_updateMarkerEvent(bool incremental, CCbor* evv /*= nullptr*/)
+void CMarker::_updateMarkerEvent(bool incremental)
+{
+    if (_isInScene && App::scenes->getEventsEnabled())
+    {
+        if (!incremental)
+            _sendFullEvent = true;
+        if (_sendFullEvent)
+        {
+            _sendFullEvent = false;
+            pushDependencyDataEvents();
+        }
+        else
+        {
+            if ( (_newItemsCnt > 0) || (_remIds.size() > 0) )
+            {
+                if (_remIds.size() > 0)
+                {
+                    CCbor* ev = App::scenes->createEvent(EVENTTYPE_POINTDATAREMOVED, _objectHandle, _objectHandle, "rem", false);
+                    ev->appendKeyInt64Array(prop(PropMarker::ids).name, _remIds.data(), _remIds.size());
+                    App::scenes->pushEvent();
+                }
+                if (_newItemsCnt > 0)
+                {
+                    CCbor* ev = App::scenes->createEvent(EVENTTYPE_POINTDATAADDED, _objectHandle, _objectHandle, "add", false);
+                    ev->appendKeyMatrix(prop(PropMarker::points).name, _pts.data() + _pts.size() - (_newItemsCnt * 3 * _itemPointCnt), 3, _newItemsCnt * _itemPointCnt, false);
+                    if (_quats.size() > 0)
+                        ev->appendKeyMatrix(prop(PropMarker::quaternions).name, _quats.data() + _quats.size() - (_newItemsCnt * 4 * _itemPointCnt), 4, _newItemsCnt * _itemPointCnt, false);
+                    else
+                        ev->appendKeyMatrix(prop(PropMarker::quaternions).name, (float*)nullptr, 4, 0, false);
+                    if (_sizes.size() > 0)
+                        ev->appendKeyMatrix(prop(PropMarker::sizes).name, _sizes.data() + _sizes.size() - (_newItemsCnt * 3 * _itemPointCnt), 3, _newItemsCnt * _itemPointCnt, false);
+                    else
+                        ev->appendKeyMatrix(prop(PropMarker::sizes).name, (float*)nullptr, 3, 0);
+                    ev->appendKeyUint8Array(prop(PropMarker::colors).name, (unsigned char*)(_rgba.data() + _rgba.size() - (_newItemsCnt * 4 * _itemPointCnt)), _newItemsCnt * 4 * _itemPointCnt);
+                    ev->appendKeyInt64Array(prop(PropMarker::ids).name, _ids.data() + _ids.size() - _newItemsCnt, _newItemsCnt);
+                    ev->appendKeyBool("clear", false);
+                    App::scenes->pushEvent();
+                }
+            }
+        }
+        _newItemsCnt = 0;
+        _remIds.clear();
+    }
+}
+/*
+void CMarker::_updateMarkerEvent(bool incremental, CCbor* evv)
 {
     CCbor* ev = evv;
     if ((evv != nullptr) || (_isInScene && App::scenes->getEventsEnabled()))
@@ -1638,7 +1704,7 @@ void CMarker::_updateMarkerEvent(bool incremental, CCbor* evv /*= nullptr*/)
         _remIds.clear();
     }
 }
-
+*/
 void CMarker::display_extRenderer(CViewableBase* renderingObject, int displayAttrib)
 {
     if (getShouldObjectBeDisplayed(renderingObject->getObjectHandle(), displayAttrib))

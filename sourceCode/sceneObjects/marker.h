@@ -27,6 +27,7 @@ class CMarker : public CSceneObject
 
     // Following functions are inherited from CSceneObject
     void pushNakedGenesisEvents(CCbor* ev = nullptr) override;
+    void pushDependencyDataEvents(CCbor* ev = nullptr) const override;
     CSceneObject* copyYourself() override;
     void removeSceneDependencies() override;
     void scaleObject(double scalingFactor) override;
@@ -71,7 +72,7 @@ class CMarker : public CSceneObject
 
   protected:
     void _addItems(const std::vector<float>* pts, const std::vector<float>* quats, const std::vector<unsigned char>* rgbas, const std::vector<float>* sizes, bool transform = true, std::vector<int64_t>* newIds = nullptr);
-    void _updateMarkerEvent(bool incremental, CCbor* evv = nullptr);
+    void _updateMarkerEvent(bool incremental);
     void _initialize();
     void _rebuildMarkerBoundingBox();
 

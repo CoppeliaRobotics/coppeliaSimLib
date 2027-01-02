@@ -24,6 +24,9 @@
 #define EVENTTYPE_OBJECTCHANGED "objectChanged"
 #define EVENTTYPE_OBJECTREMOVED "objectRemoved"
 
+#define EVENTTYPE_POINTDATAADDED "pointDataAdded"
+#define EVENTTYPE_POINTDATAREMOVED "pointDataRemoved"
+
 #define EVENTTYPE_GENESISBEGIN "genesisBegin"
 #define EVENTTYPE_GENESISEND "genesisEnd"
 #define EVENTTYPE_MSGDISPATCHTIME "msgDispatchTime"
